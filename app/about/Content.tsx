@@ -35,12 +35,14 @@ export function AboutPage({ locale }: { locale: Locale }) {
           </div>
           <ReadingText as="h3">{zh ? "慕尼黑工业大学 / 南洋理工大学" : "Technical University of Munich / Nanyang Technological University"}</ReadingText>
           <ReadingText as="p">{zh ? "集成电路设计理学硕士 · 2025.08–2027.07（预计）" : "M.Sc. Integrated Circuit Design · Aug 2025–Jul 2027 (expected)"}</ReadingText>
+          <ReadingText as="p"><Link href={localizedPath("/awards", locale) + "#daad-2026"}>{zh ? "TUM Asia · 2026 年德国学术交流中心（DAAD）奖学金" : "TUM Asia–DAAD Scholarship, 2026"}</Link></ReadingText>
           <ReadingText as="p">{zh ? "全日制联合培养项目，学位由两校联合授予。" : "A full-time joint programme leading to a jointly awarded degree."}</ReadingText>
         </article>
         <article className="school-profile">
           <div className="school-logo-row"><Image src="/brand/jsnu.png" alt="Jiangsu Normal University" width={74} height={74} className="school-logo school-logo-jsnu" /></div>
           <ReadingText as="h3">{zh ? "江苏师范大学" : "Jiangsu Normal University"}</ReadingText>
           <ReadingText as="p">{zh ? "电子信息工程工学学士 · 2020.09–2024.06" : "B.Eng. Electronic Information Engineering · Sep 2020–Jun 2024"}</ReadingText>
+          <ReadingText as="p"><a href="/beyond/leadership/award-top10.webp">{zh ? "苏师榜样" : "JSNU Student Role Model"}</a>{zh ? " · 全校最高学生荣誉，当届入选 10 人。" : " · The university’s highest student honour, One of 10 students selected."}</ReadingText>
         </article>
       </div>
       <ReadingText as="p" className="section-intro" style={{ marginTop: "1.5rem" }}>{zh ? "英语：雅思 7.0，通过大学英语四、六级。" : "English: IELTS 7.0; passed CET-4 and CET-6."}</ReadingText>
