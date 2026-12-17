@@ -1,0 +1,196 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="902" viewBox="0 0 1920 902" role="img" aria-labelledby="title desc">
+<title id="title">RV32E 五级流水线与 ysyxSoC 访存通路</title><desc id="desc">根据 gaozhouhao/RISCV32 的 master 分支 0b68e92、ARCH_YSYXSOC 配置绘制。级间采用 valid/ready 握手。WBU 在异常或 MRET 提交时发出重定向请求，直接冲刷 EXU，IDU 优先选择 WBU 目标地址并送至 IFU。EXU 对两个源操作数分别检测 RAW 相关，选择 EXU 输出寄存器、WBU 写回数据或寄存器堆读值。相关结果未就绪时暂停。LSU 的 pending 与 rd 参与相关检测，Load 数据到达 WBU 后方可前递。下方为 AXI 请求通路。</desc>
+<g font-family="Microsoft YaHei, Noto Sans CJK SC, Noto Sans SC, PingFang SC, Arial, sans-serif">
+<g id="branch-predictor">
+<rect x="36" y="50" width="360" height="123" rx="7" fill="#F2F7FA" stroke="#8EAABB" stroke-width="1.6"/>
+<rect x="36.8" y="50.8" width="358.4" height="42.2" rx="6" fill="#DDE9EF" stroke="none" stroke-width="1.6"/>
+<rect x="36.8" y="68" width="358.4" height="25" rx="0" fill="#DDE9EF" stroke="none" stroke-width="1.6"/>
+<text x="57" y="80" font-size="22" font-weight="700" fill="#214459" text-anchor="start">分支预测器</text>
+<text x="57" y="124" font-size="18" font-weight="700" fill="#214459" text-anchor="start">BTB</text>
+<text x="184" y="124" font-size="18" font-weight="400" fill="#214459" text-anchor="start">32 项 · 直接映射</text>
+<path d="M57 135H374" fill="none" stroke="#CDDFE7" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="57" y="161" font-size="18" font-weight="700" fill="#214459" text-anchor="start">方向预测</text>
+<text x="184" y="161" font-size="18" font-weight="400" fill="#214459" text-anchor="start">2 位饱和计数器</text>
+<path d="M70 253V180" fill="none" stroke="#355F78" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="70,173 61.7,190 78.3,190" fill="#355F78"/>
+<text x="83" y="224" font-size="17" font-weight="400" fill="#486779" text-anchor="start">查询 PC</text>
+<path d="M174 174V247" fill="none" stroke="#355F78" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="174,254 182.3,237 165.7,237" fill="#355F78"/>
+<text x="187" y="224" font-size="17" font-weight="400" fill="#486779" text-anchor="start">预测 PC</text>
+</g>
+<g id="control-feedback">
+<path d="M1822 253V50H449V100 M449 120V245" fill="none" stroke="#355F78" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="449,254 457.3,237 440.7,237" fill="#355F78"/>
+<text x="1384" y="37" font-size="18" font-weight="400" fill="#486779" text-anchor="middle">异常 / MRET 重定向请求与目标 PC</text>
+<path d="M946 50V245" fill="none" stroke="#355F78" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="946" cy="50" r="4.7" fill="#355F78"/>
+<polygon points="946,254 954.3,237 937.7,237" fill="#355F78"/>
+<text x="957" y="173" font-size="17" font-weight="400" fill="#486779" text-anchor="start">冲刷 EXU</text>
+<path d="M856 253V110H403" fill="none" stroke="#355F78" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="396,110 413,118.3 413,101.7" fill="#355F78"/>
+<text x="660" y="97" font-size="17" font-weight="400" fill="#486779" text-anchor="middle">更新预测表（PC / 目标地址 / 跳转方向）</text>
+<path d="M764 253V181H525V246" fill="none" stroke="#355F78" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="525,254 533.3,237 516.7,237" fill="#355F78"/>
+<text x="645" y="168" font-size="17" font-weight="400" fill="#486779" text-anchor="middle">分支纠错 / 跳转</text>
+<path d="M406 253V212H280V247" fill="none" stroke="#355F78" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="280,254 288.3,237 271.7,237" fill="#355F78"/>
+<text x="343" y="200" font-size="17" font-weight="400" fill="#486779" text-anchor="middle">重定向 PC</text>
+</g>
+<g id="register-read-and-hazard">
+<path d="M1645 253V110H1055V246" fill="none" stroke="#355F78" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="1055,254 1063.3,237 1046.7,237" fill="#355F78"/>
+<text x="1350" y="97" font-size="18" font-weight="400" fill="#486779" text-anchor="middle">寄存器堆读数据（rs1 / rs2）</text>
+<path d="M1376 253V181H1110V246" fill="none" stroke="#355F78" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="1110,254 1118.3,237 1101.7,237" fill="#355F78"/>
+<text x="1243" y="168" font-size="17" font-weight="400" fill="#486779" text-anchor="middle">待写寄存器（rd / pending）</text>
+</g>
+<g id="IFU">
+<rect x="36" y="254" width="268" height="296" rx="8" fill="#F7FAFC" stroke="#8EAABB" stroke-width="1.8"/>
+<rect x="36.8" y="254.8" width="266.4" height="65.2" rx="7" fill="#28485D" stroke="none" stroke-width="1.6"/>
+<rect x="36.8" y="278" width="266.4" height="42" rx="0" fill="#28485D" stroke="none" stroke-width="1.6"/>
+<text x="57" y="284" font-size="25" font-weight="700" fill="#FFFFFF" text-anchor="start">IFU</text>
+<text x="57" y="309" font-size="18" font-weight="400" fill="#D6E6ED" text-anchor="start">取指</text>
+<rect x="54" y="338" width="232" height="84" rx="5" fill="#EAF2F6" stroke="#B8CEDA" stroke-width="1.5"/>
+<text x="170" y="372" font-size="22" font-weight="700" fill="#214459" text-anchor="middle">PC / 取指控制</text>
+<text x="170" y="401" font-size="17" font-weight="400" fill="#486779" text-anchor="middle">取指 PC 与预测 PC 配对</text>
+<rect x="54" y="448" width="232" height="84" rx="5" fill="#EAF2F6" stroke="#B8CEDA" stroke-width="1.5"/>
+<text x="170" y="482" font-size="22" font-weight="700" fill="#214459" text-anchor="middle">取指状态机</text>
+<text x="170" y="511" font-size="17" font-weight="400" fill="#486779" text-anchor="middle">丢弃旧响应 / FENCE.I</text>
+</g>
+<g id="IDU">
+<rect x="374" y="254" width="272" height="296" rx="8" fill="#F7FAFC" stroke="#8EAABB" stroke-width="1.8"/>
+<rect x="374.8" y="254.8" width="270.4" height="65.2" rx="7" fill="#28485D" stroke="none" stroke-width="1.6"/>
+<rect x="374.8" y="278" width="270.4" height="42" rx="0" fill="#28485D" stroke="none" stroke-width="1.6"/>
+<text x="395" y="284" font-size="25" font-weight="700" fill="#FFFFFF" text-anchor="start">IDU</text>
+<text x="395" y="309" font-size="18" font-weight="400" fill="#D6E6ED" text-anchor="start">译码</text>
+<rect x="392" y="338" width="236" height="84" rx="5" fill="#EAF2F6" stroke="#B8CEDA" stroke-width="1.5"/>
+<text x="510" y="372" font-size="22" font-weight="700" fill="#214459" text-anchor="middle">指令译码</text>
+<text x="510" y="401" font-size="16.5" font-weight="400" fill="#486779" text-anchor="middle">立即数生成 · 源操作数识别</text>
+<rect x="392" y="448" width="236" height="84" rx="5" fill="#EAF2F6" stroke="#B8CEDA" stroke-width="1.5"/>
+<text x="510" y="482" font-size="22" font-weight="700" fill="#214459" text-anchor="middle">重定向仲裁</text>
+<text x="510" y="511" font-size="17.5" font-weight="400" fill="#486779" text-anchor="middle">WBU 优先于 EXU</text>
+</g>
+<g id="EXU">
+<rect x="716" y="254" width="432" height="296" rx="8" fill="#F7FAFC" stroke="#8EAABB" stroke-width="1.8"/>
+<rect x="716.8" y="254.8" width="430.4" height="65.2" rx="7" fill="#28485D" stroke="none" stroke-width="1.6"/>
+<rect x="716.8" y="278" width="430.4" height="42" rx="0" fill="#28485D" stroke="none" stroke-width="1.6"/>
+<text x="737" y="284" font-size="25" font-weight="700" fill="#FFFFFF" text-anchor="start">EXU</text>
+<text x="737" y="309" font-size="18" font-weight="400" fill="#D6E6ED" text-anchor="start">执行</text>
+<rect x="734" y="338" width="189" height="84" rx="5" fill="#EAF2F6" stroke="#B8CEDA" stroke-width="1.5"/>
+<text x="828.5" y="372" font-size="22" font-weight="700" fill="#214459" text-anchor="middle">ALU</text>
+<text x="828.5" y="401" font-size="18" font-weight="400" fill="#486779" text-anchor="middle">运算 / 地址计算</text>
+<rect x="941" y="338" width="189" height="84" rx="5" fill="#EAF2F6" stroke="#B8CEDA" stroke-width="1.5"/>
+<text x="1035.5" y="372" font-size="22" font-weight="700" fill="#214459" text-anchor="middle">分支解析</text>
+<text x="1035.5" y="401" font-size="18" font-weight="400" fill="#486779" text-anchor="middle">比较 / 目标地址</text>
+<rect x="734" y="448" width="396" height="84" rx="5" fill="#EAF2F6" stroke="#B8CEDA" stroke-width="1.5"/>
+<text x="932" y="482" font-size="22" font-weight="700" fill="#214459" text-anchor="middle">RAW 检测与数据前递</text>
+<text x="932" y="511" font-size="18" font-weight="400" fill="#486779" text-anchor="middle">rs1、rs2 独立选择，数据未就绪时暂停</text>
+<path d="M829 447V430" fill="none" stroke="#355F78" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="829,422 823,434 835,434" fill="#355F78"/>
+<path d="M1036 447V430" fill="none" stroke="#355F78" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="1036,422 1030,434 1042,434" fill="#355F78"/>
+</g>
+<g id="LSU">
+<rect x="1218" y="254" width="266" height="296" rx="8" fill="#F7FAFC" stroke="#8EAABB" stroke-width="1.8"/>
+<rect x="1218.8" y="254.8" width="264.4" height="65.2" rx="7" fill="#28485D" stroke="none" stroke-width="1.6"/>
+<rect x="1218.8" y="278" width="264.4" height="42" rx="0" fill="#28485D" stroke="none" stroke-width="1.6"/>
+<text x="1239" y="284" font-size="25" font-weight="700" fill="#FFFFFF" text-anchor="start">LSU</text>
+<text x="1239" y="309" font-size="18" font-weight="400" fill="#D6E6ED" text-anchor="start">访存</text>
+<rect x="1236" y="338" width="230" height="84" rx="5" fill="#EAF2F6" stroke="#B8CEDA" stroke-width="1.5"/>
+<text x="1351" y="372" font-size="22" font-weight="700" fill="#214459" text-anchor="middle">访存状态机</text>
+<text x="1351" y="401" font-size="18" font-weight="400" fill="#486779" text-anchor="middle">AXI 读写控制</text>
+<rect x="1236" y="448" width="230" height="84" rx="5" fill="#EAF2F6" stroke="#B8CEDA" stroke-width="1.5"/>
+<text x="1351" y="482" font-size="22" font-weight="700" fill="#214459" text-anchor="middle">访存数据处理</text>
+<text x="1351" y="511" font-size="18" font-weight="400" fill="#486779" text-anchor="middle">数据对齐与扩展</text>
+</g>
+<g id="WBU">
+<rect x="1554" y="254" width="330" height="296" rx="8" fill="#F7FAFC" stroke="#8EAABB" stroke-width="1.8"/>
+<rect x="1554.8" y="254.8" width="328.4" height="65.2" rx="7" fill="#28485D" stroke="none" stroke-width="1.6"/>
+<rect x="1554.8" y="278" width="328.4" height="42" rx="0" fill="#28485D" stroke="none" stroke-width="1.6"/>
+<text x="1575" y="284" font-size="25" font-weight="700" fill="#FFFFFF" text-anchor="start">WBU</text>
+<text x="1575" y="309" font-size="18" font-weight="400" fill="#D6E6ED" text-anchor="start">写回 / 提交</text>
+<rect x="1572" y="338" width="294" height="84" rx="5" fill="#EAF2F6" stroke="#B8CEDA" stroke-width="1.5"/>
+<text x="1719" y="372" font-size="22" font-weight="700" fill="#214459" text-anchor="middle">通用寄存器堆</text>
+<text x="1719" y="401" font-size="18" font-weight="400" fill="#486779" text-anchor="middle">16 × 32 位 · 双读单写</text>
+<rect x="1572" y="448" width="294" height="84" rx="5" fill="#EAF2F6" stroke="#B8CEDA" stroke-width="1.5"/>
+<text x="1719" y="482" font-size="22" font-weight="700" fill="#214459" text-anchor="middle">CSR / 异常提交</text>
+<text x="1719" y="511" font-size="16.2" font-weight="400" fill="#486779" text-anchor="middle">mstatus · mtvec · mepc · mcause</text>
+</g>
+<g id="pipeline">
+<path d="M304 435H364" fill="none" stroke="#355F78" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="374,435 351,424 351,446" fill="#355F78"/>
+<path d="M646 435H706" fill="none" stroke="#355F78" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="716,435 693,424 693,446" fill="#355F78"/>
+<path d="M1148 435H1208" fill="none" stroke="#355F78" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="1218,435 1195,424 1195,446" fill="#355F78"/>
+<path d="M1484 435H1544" fill="none" stroke="#355F78" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="1554,435 1531,424 1531,446" fill="#355F78"/>
+</g>
+<g id="EXU-output-bypass">
+<path d="M1177 435V604H859V543" fill="none" stroke="#355F78" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1177" cy="435" r="5" fill="#355F78"/>
+<polygon points="859,532 850.7,549 867.3,549" fill="#355F78"/>
+<text x="1018" y="591" font-size="18" font-weight="400" fill="#486779" text-anchor="middle">EXU 前递（ALU 结果 / PC + 4）</text>
+</g>
+<g id="WBU-writeback-bypass">
+<path d="M1719 551V655H1367 Q1351 635 1335 655 H779V542" fill="none" stroke="#355F78" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="779,532 770.7,549 787.3,549" fill="#355F78"/>
+<text x="1543" y="642" font-size="18" font-weight="400" fill="#486779" text-anchor="middle">WBU 前递（含 Load / CSR 读值）</text>
+</g>
+<g id="memory-requests">
+<path d="M170 551V722" fill="none" stroke="#355F78" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="170,732 179.5,713 160.5,713" fill="#355F78"/>
+<text x="186" y="649" font-size="18" font-weight="400" fill="#486779" text-anchor="start">取指请求 / 缓存失效</text>
+<path d="M1351 551V635 M1351 666V700H710V723" fill="none" stroke="#355F78" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="710,732 719.5,713 700.5,713" fill="#355F78"/>
+<text x="1030" y="689" font-size="18" font-weight="400" fill="#486779" text-anchor="middle">LSU 数据读写</text>
+</g>
+<g id="instruction-cache">
+<rect x="36" y="732" width="334" height="142" rx="7" fill="#F2F7FA" stroke="#8EAABB" stroke-width="1.6"/>
+<rect x="36.8" y="732.8" width="332.4" height="42.2" rx="6" fill="#DDE9EF" stroke="none" stroke-width="1.6"/>
+<rect x="36.8" y="750" width="332.4" height="25" rx="0" fill="#DDE9EF" stroke="none" stroke-width="1.6"/>
+<text x="57" y="762" font-size="22" font-weight="700" fill="#214459" text-anchor="start">指令缓存（ICache）</text>
+<text x="57" y="808" font-size="19" font-weight="400" fill="#486779" text-anchor="start">直接映射 · 64 B</text>
+<text x="57" y="847" font-size="18" font-weight="400" fill="#486779" text-anchor="start">4 行 × 16 B · AXI 突发填充</text>
+</g>
+<g id="AXI-arbitration">
+<rect x="552" y="732" width="316" height="142" rx="7" fill="#F2F7FA" stroke="#8EAABB" stroke-width="1.6"/>
+<rect x="552.8" y="732.8" width="314.4" height="42.2" rx="6" fill="#DDE9EF" stroke="none" stroke-width="1.6"/>
+<rect x="552.8" y="750" width="314.4" height="25" rx="0" fill="#DDE9EF" stroke="none" stroke-width="1.6"/>
+<text x="573" y="762" font-size="22" font-weight="700" fill="#214459" text-anchor="start">AXI 仲裁器</text>
+<text x="573" y="808" font-size="19" font-weight="400" fill="#486779" text-anchor="start">取指填充 / LSU 访存</text>
+<text x="573" y="847" font-size="18" font-weight="400" fill="#486779" text-anchor="start">LSU 读优先 · 锁存事务归属</text>
+</g>
+<g id="SoCXbar">
+<rect x="1028" y="732" width="298" height="142" rx="7" fill="#F2F7FA" stroke="#8EAABB" stroke-width="1.6"/>
+<rect x="1028.8" y="732.8" width="296.4" height="42.2" rx="6" fill="#DDE9EF" stroke="none" stroke-width="1.6"/>
+<rect x="1028.8" y="750" width="296.4" height="25" rx="0" fill="#DDE9EF" stroke="none" stroke-width="1.6"/>
+<text x="1049" y="762" font-size="22" font-weight="700" fill="#214459" text-anchor="start">SoCXbar</text>
+<text x="1049" y="808" font-size="19" font-weight="400" fill="#486779" text-anchor="start">按地址选择目标端口</text>
+<text x="1049" y="847" font-size="18" font-weight="400" fill="#486779" text-anchor="start">读写响应返回仲裁器</text>
+</g>
+<g id="bus-targets">
+<rect x="1510" y="732" width="374" height="142" rx="7" fill="#F2F7FA" stroke="#8EAABB" stroke-width="1.6"/>
+<rect x="1510.8" y="732.8" width="372.4" height="42.2" rx="6" fill="#DDE9EF" stroke="none" stroke-width="1.6"/>
+<rect x="1510.8" y="750" width="372.4" height="25" rx="0" fill="#DDE9EF" stroke="none" stroke-width="1.6"/>
+<text x="1531" y="762" font-size="22" font-weight="700" fill="#214459" text-anchor="start">总线目标</text>
+<text x="1531" y="812" font-size="18.5" font-weight="700" fill="#214459" text-anchor="start">CLINT</text>
+<text x="1652" y="812" font-size="18" font-weight="400" fill="#486779" text-anchor="start">片内定时器</text>
+<path d="M1531 824H1862" fill="none" stroke="#CDDFE7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1531" y="858" font-size="18.5" font-weight="700" fill="#214459" text-anchor="start">外部 AXI</text>
+<text x="1652" y="858" font-size="18" font-weight="400" fill="#486779" text-anchor="start">ysyxSoC 存储 / 外设</text>
+</g>
+<g id="AXI-links">
+<path d="M371 810H543" fill="none" stroke="#355F78" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="552,810 533,800.5 533,819.5" fill="#355F78"/>
+<text x="461" y="795" font-size="18" font-weight="400" fill="#486779" text-anchor="middle">缺失填充请求</text>
+<path d="M869 810H1019" fill="none" stroke="#355F78" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="1028,810 1009,800.5 1009,819.5" fill="#355F78"/>
+<text x="948" y="795" font-size="18" font-weight="400" fill="#486779" text-anchor="middle">AXI</text>
+<path d="M1327 823H1418V805H1502 M1418 823V851H1502" fill="none" stroke="#355F78" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1418" cy="823" r="4.5" fill="#355F78"/>
+<polygon points="1510,805 1493,796.7 1493,813.3" fill="#355F78"/>
+<polygon points="1510,851 1493,842.7 1493,859.3" fill="#355F78"/>
+</g>
+</g>
+</svg>

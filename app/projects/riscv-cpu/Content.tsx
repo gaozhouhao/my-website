@@ -1,133 +1,251 @@
-import ReadingText from "../../../components/ReadingText";
 import Image from "next/image";
 import ProjectNavigation from "../../../components/ProjectNavigation";
+import ReadingText from "../../../components/ReadingText";
 import type { Locale } from "../../../lib/i18n";
 import { pageMetadata } from "../../../lib/site";
+import InstructionTrace from "./InstructionTrace";
+import styles from "./page.module.css";
 
-export const metadata = pageMetadata("五级流水线 RISC-V 处理器与 SoC", "已实现五级流水线与 2-bit 分支预测的 RV32E 处理器项目，涵盖 RTL 设计、SoC 集成、验证与后端流程探索。", "/projects/riscv-cpu", "zh");
+export const metadata = pageMetadata(
+  "五级流水线 RISC-V 处理器与 SoC",
+  "从单周期 RV32E 处理器到五级流水线，结合真实指令展示数据前递、加载等待和分支纠错，以及指令缓存、SoC 启动与差分验证。",
+  "/projects/riscv-cpu",
+  "zh",
+);
+
+const repo = "https://github.com/gaozhouhao/RISCV32";
+const rtl = repo + "/tree/0b68e92a8313afcc61afc29a2cefdeffcb2055e8/npc";
+const newTab = { target: "_blank", rel: "noreferrer" };
 
 const copy = {
   zh: {
-    label: "数字集成电路 · RTL · SoC",
     title: "五级流水线 RISC-V 处理器与 SoC",
-    lead: "独立设计与实现 RV32E 处理器，已完成五级流水线与 2-bit 分支预测。项目还包括验证环境、SoC 集成、指令缓存，以及综合和静态时序分析实践。",
-    repo: "RISCV32 代码仓库",
-    socRepo: "ysyxSoC 代码仓库",
-    overview: "项目概览",
-    overviewText: "我先用 RTL 实现了单周期 RV32E 处理器，随后将它改为三周期，再改为五周期。这两个多周期版本都逐条执行指令。之后，我将五周期版本改为五级流水线，让不同指令可以同时处于不同阶段。",
-    overviewText2: "调试时，我用 NEMU 作为差分测试的参考模型，逐条比对指令执行结果，再用 Verilator 波形检查握手、总线响应和控制流。将处理器接入 ysyxSoC 后，我继续调试启动程序、存储器和外设访问。",
-    architecture: "处理器微架构",
-    architectureText: "当前版本采用取指、译码、执行、访存和写回五级流水线，并已实现 2-bit 分支预测。",
-    architectureText2: "控制逻辑重点处理停顿、跳转和可变延迟访存。分别保存取指请求的 PC 与已接收指令的 PC，并跟踪请求和响应，避免指令与地址错配。",
-    isa: "ISA 与控制实现",
-    isaText: "RV32E 基础整数运算、逻辑、移位、分支和跳转指令由译码逻辑生成控制信号，再在 EXU 中完成运算与条件判断。加载与存储指令通过 LSU 将访问请求转为总线事务；写回阶段根据指令类别选择算术结果、加载数据或 PC 相关结果。",
-    isaText2: "控制与状态寄存器（CSR）访问、ECALL 环境调用、MRET 异常返回和异常处理共用控制流管理逻辑，统一处理寄存器读写、异常入口与返回地址。FENCE.I 用于同步指令流；本实现通过使指令缓存（ICache）失效，保证修改代码后能取到更新的指令。",
-    verification: "验证环境",
-    verificationText: "运行指令集测试、riscv-tests 和自定义程序时，我逐条比对 RTL 与 NEMU 的寄存器和执行状态，检查算术、控制流、访存和异常处理。遇到不一致的指令，再用 GTKWave 查看 Verilator 生成的 FST 波形，定位握手、总线响应或寄存器更新问题。",
-    verificationText2: "已在 RTL CPU 上运行 RT-Thread，验证启动、中断、串口、内存布局与外设访问。",
-    soc: "SoC 集成与缓存",
-    socText: "处理器通过 AXI4-Lite 总线互连接入片上系统，访问 SRAM、核心本地中断控制器（CLINT）和串口（UART）等模块。互连负责仲裁取指与访存请求、解析地址并返回响应；启动程序和外设驱动使用一致的地址映射。",
-    cacheText: "指令侧加入直接映射缓存，将地址划分为标记、索引和偏移。命中时直接返回指令；未命中时，回填状态机发起访存并更新缓存行。FENCE.I 会触发缓存失效处理。",
-    backend: "综合与后端探索",
-    backendText: "使用 Yosys 进行逻辑综合、iSTA 进行静态时序分析，并在 Innovus 中探索物理实现。根据综合报告检查面积构成，根据时序报告定位关键路径；其中针对指令缓存的标记比较器做过实现调整，以改善取指路径时序。",
-    challenges: "关键工程问题",
-    challengesIntro: "",
-    results: "结果与当前状态",
-    resultsText: "下表记录早期多周期版本运行 RT-Thread 时的执行周期、指令数与 IPC。",
-    future: "后续工作",
-    futureText: "后续探索方向包括数据缓存（DCache）、片上网络（NoC）与多核扩展。新增模块将接入现有片上系统与差分测试流程。",
-    layoutCaption: "此前版本的 RV32E RISC-V 处理器版图。",
-    resultLabel: "早期多周期版本 · RT-Thread 运行记录",
-    timeline: "开发路径",
+    intro: "我先用 Verilog 实现了单周期 RV32E 处理器，再依次改成三周期和五周期。这两个版本都要等一条指令执行完，才能开始下一条。改成五级流水线后，取指、译码、执行、访存和写回可以同时处理不同指令。",
+    project: "处理器源码",
+    diagram: "五级流水线与 SoC 访存通路",
+    expand: "查看完整架构图",
+    diagramAlt: "RV32E 五级流水线，包含分支预测、重定向、EXU 与 WBU 前递、指令缓存和 AXI 仲裁器",
+    stages: ["取指", "译码", "执行", "访存", "写回"],
+    pipeline: "各级通过 valid/ready 握手传递指令。为避免取指和写回相互等待，我把每一级能否接收新指令的判断拆开，分别检查本级缓冲状态和下一级的接收能力。",
+    control: "分支预测出错时，执行级把正确地址送到译码级。若写回级同时提交异常或 MRET，译码级优先采用写回级给出的地址。执行 FENCE.I 时，处理器会使指令缓存失效，再恢复取指。",
+    hazard: "数据前递与分支纠错",
+    hazardText: "早期流水线在译码时发现寄存器相关，就暂停到数据写回。加入前递后，我把判断移到执行级，分别为两个源操作数选择最新的值。上一条指令的 ALU 结果和跳转返回地址 PC + 4 都可以直接复用。",
+    front: "取指与分支预测",
+    cache: "64 B 指令缓存",
+    cacheText: "指令缓存采用直接映射，共 4 行，每行 16 B。以串口程序中的 andi 为例，地址 0xa0005514 映射到缓存行 1，行内偏移为 4 字节。未命中时，AXI 一次突发读回整行。",
+    cacheCaption: "同一缓存行内的四条指令，按地址偏移排列",
+    branch: "32 项分支目标表",
+    branchText: "取指时用 PC 查表。标签匹配且计数器最高位为 1 时，取指端采用表中的目标地址，否则顺序取指。执行级根据实际跳转方向更新 2-bit 饱和计数器。",
+    branchCaption: "实际跳转时计数加一，未跳转时减一，两端饱和",
+    states: ["强不跳", "弱不跳", "弱跳转", "强跳转"],
+    system: "从 Flash 启动到运行应用",
+    bus: "我把处理器接入 ysyxSoC，让指令缓存回填和 LSU 数据访问共享 AXI 接口。仲裁器在发出请求时记录来源，响应返回后再交给对应模块。取指端还会保留请求发出时的 PC，避免把延迟返回的指令配给新地址。",
+    boot: [
+      ["Flash", "第一级引导程序把第二级引导程序复制到 SRAM。"],
+      ["SRAM", "第二级引导程序将应用代码和初始数据从 Flash 搬到 SDRAM。"],
+      ["SDRAM", "清零 BSS 段后，处理器跳转到应用入口，开始执行程序。"],
+    ],
+    verification: "差分验证与性能分析",
+    diff: "我用 Verilator 运行 RTL，以 NEMU 中的 C 语言指令集模型为参照。每条参与比对的指令提交时，检查 PC 和 16 个通用寄存器。发现差异后，从第一条出错的指令回查函数调用记录和 FST 波形。",
+    analysis: "我用缓存和分支预测模拟器重放程序轨迹，比较缓存容量、行大小、相联度与预测策略。在 RTL 仿真中，我通过 DPI-C 记录提交、各级停顿和访存等待，检查这些选择对执行周期的影响。",
+    measurement: "数据前递对 MicroBench 的影响",
+    columns: ["MicroBench · train", "执行周期", "IPC"],
+    rows: [
+      ["历史基线", "6,083,063,525", "0.032244"],
+      ["前递版本", "6,052,426,014", "0.032407"],
+      ["相对变化", "−0.50%", "+0.51%"],
+    ],
+    tradeoff: "前递版本少用了约 3,064 万个周期。综合时序报告显示，最长路径从 CSR 读端口出发，经过写回选择、前递选择和分支比较，到达预测计数器，延迟为 2.103 ns。",
+    cacheResult: "在早期缓存优化实验中，我调整了缓存行大小和 AXI 突发读方式，平均缺失开销从 307.6 个周期降到 14.5 个周期，平均访问时间从 11.17 个周期降到 1.48 个周期。",
+    result: "早期多周期版本已运行 RT-Thread",
+    stats: ["执行周期", "提交指令", "平均 IPC"],
+    physical: "逻辑综合与物理实现",
+    physicalText: "早期版本采用寄存器实现指令缓存。缩减缓存配置后，综合标准单元面积减少了 46.1%，命中率从 96.69% 降至 90.10%。",
+    timing: "我用 Yosys 和 iSTA 做综合及时序分析，在 Innovus 中完成布局布线。根据布线后的时序报告，我去掉了冗余地址比较逻辑，最终在 ICS55 工艺下实现了 144 MHz 时序收敛。",
+    layout: "早期 RV32E 处理器版图",
+    open: "查看原图",
   },
   en: {
-    label: "Digital IC · RTL · SoC",
     title: "Five-Stage RISC-V CPU / SoC",
-    lead: "I independently designed and implemented an RV32E processor with a five-stage pipeline and 2-bit branch prediction. The project also covers verification, SoC integration, instruction caching, synthesis and static timing analysis.",
-    repo: "RISCV32 repository",
-    socRepo: "ysyxSoC repository",
-    overview: "Project overview",
-    overviewText: "I first implemented a single-cycle RV32E core in RTL, then reworked it into a three-cycle core and later a five-cycle core. Both multicycle versions executed one instruction at a time. I then converted the five-cycle core into a five-stage pipeline so different instructions could occupy different stages at the same time.",
-    overviewText2: "I compared instruction results against NEMU and used Verilator waveforms to trace handshakes, bus responses and changes in control flow. After integrating the core into ysyxSoC, I debugged the boot code, memory accesses and peripheral transactions.",
-    architecture: "Processor architecture",
-    architectureText: "The current core implements five pipeline stages—fetch, decode, execute, memory access and writeback—with 2-bit branch prediction.",
-    architectureText2: "Earlier control-path debugging focused on stalls, redirects and variable-latency memory accesses. Fetch-request PCs and instruction-buffer PCs were stored separately, with explicit request and response tracking to keep instructions paired with the correct addresses.",
-    isa: "ISA and control implementation",
-    isaText: "RV32E integer arithmetic, logical, shift, branch, and jump instructions are decoded into control signals and executed in EXU. LSU turns load/store operations into bus transactions, while WBU selects arithmetic, load, or PC-related results.",
-    isaText2: "CSR access, ECALL, MRET, and exception handling share redirect and state-control paths. FENCE.I synchronizes instruction fetches with earlier code writes; this implementation invalidates the instruction cache to fetch the updated code.",
-    verification: "Verification environment",
-    verificationText: "NEMU is the differential-testing reference for instruction-by-instruction comparisons of registers and execution state. ISA tests, riscv-tests and custom programs cover arithmetic, control flow, memory access and exceptions. When a mismatch appears, I inspect Verilator FST traces in GTKWave to locate handshake, bus-response or register-update issues.",
-    verificationText2: "RT-Thread also runs on the RTL CPU. This extends validation beyond isolated instructions to startup, interrupt, UART, memory mapping, and peripheral integration.",
-    soc: "SoC integration and cache",
-    socText: "The CPU connects to SRAM, CLINT, UART, and peripherals through an AXI4-Lite interconnect. IFU and LSU traffic requires arbitration, address decoding, response routing, and a consistent memory map shared by boot software and hardware.",
-    cacheText: "The instruction side uses a direct-mapped ICache with tag/index/offset addressing and a refill FSM. FENCE.I invalidates cache state to prevent stale instruction execution.",
-    backend: "Synthesis and backend exploration",
-    backendText: "The RTL is taken through Yosys synthesis, iSTA static timing analysis, and Innovus exploration. Area reports guide structural inspection, while timing reports identify critical paths. ICache tag-comparator organization was specifically examined because it affects the fetch critical path.",
-    challenges: "Key engineering challenges",
-    challengesIntro: "Debugging across RTL, bus transactions and software integration.",
-    results: "Results and current status",
-    resultsText: "The table records cycles, retired instructions and IPC from an RT-Thread run on the earlier multi-cycle core.",
-    future: "Future work",
-    futureText: "Further exploration includes a data cache (DCache), a network-on-chip (NoC) and multicore extensions, using the existing SoC and differential-testing environment.",
-    layoutCaption: "RV32E RISC-V processor layout from an earlier version.",
-    resultLabel: "Earlier multi-cycle version · RT-Thread run",
-    timeline: "Development path",
+    intro: "I built a single-cycle RV32E core in Verilog, then developed three-cycle and five-cycle versions. Both multicycle designs finished each instruction before starting the next. In the five-stage pipeline, different instructions can occupy fetch, decode, execute, memory and writeback at the same time.",
+    project: "CPU source",
+    diagram: "Pipeline and SoC memory paths",
+    expand: "View full schematic",
+    diagramAlt: "RV32E pipeline with prediction, redirects, EXU and WBU forwarding, instruction cache and AXI arbitration",
+    stages: ["Fetch", "Decode", "Execute", "Memory", "Writeback"],
+    pipeline: "Each stage uses a valid/ready handshake. To break a circular dependency between fetch and writeback, I made each stage check its own buffer and whether the next stage can accept data.",
+    control: "Decode routes branch corrections from execute to fetch. A simultaneous trap or MRET from writeback takes priority. FENCE.I invalidates the instruction cache before fetch resumes.",
+    hazard: "Forwarding and branch recovery",
+    hazardText: "The first pipeline stalled in decode until a pending register write completed. I moved the dependency checks to execute, where the two source operands can independently select the most recent value. The previous ALU result or a jump’s return address (PC + 4) can feed directly into the next operation.",
+    front: "Instruction fetch and prediction",
+    cache: "64 B instruction cache",
+    cacheText: "The direct-mapped cache has four 16-byte lines. In the UART routine, the andi at 0xa0005514 occupies the second word of line 1. A miss triggers a single AXI burst to refill the entire line.",
+    cacheCaption: "Four instructions in one cache line, by byte offset",
+    branch: "32-entry branch target buffer",
+    branchText: "Fetch uses the stored target on a tag hit when the counter’s high bit is set. Otherwise it selects the next sequential PC. Execute updates the 2-bit saturating counter with the actual outcome.",
+    branchCaption: "Taken increments the counter and not taken decrements it, with saturation at both ends.",
+    states: ["Strong NT", "Weak NT", "Weak T", "Strong T"],
+    system: "Booting from Flash",
+    bus: "I integrated the core into ysyxSoC. Instruction refills and LSU requests share an AXI interface. The arbiter records the requester to route each response. Fetch also saves the original PC so a late instruction cannot be paired with a newer address.",
+    boot: [
+      ["Flash", "The first boot stage copies the second stage into SRAM."],
+      ["SRAM", "The second stage moves code and initialized data from Flash into SDRAM."],
+      ["SDRAM", "After clearing BSS, the core jumps to the application entry point."],
+    ],
+    verification: "Differential testing and performance",
+    diff: "I ran the RTL in Verilator against the C instruction set model in NEMU. At each checked retirement, I compared the PC and all 16 general-purpose registers. The first mismatch gave me a starting point for inspecting function traces and FST waveforms.",
+    analysis: "I replayed traces in cache and branch simulators to compare capacities, line sizes, associativity and prediction policies. In RTL simulation, I used DPI-C counters to measure retirements, stalls per stage and memory wait cycles.",
+    measurement: "Forwarding on MicroBench",
+    columns: ["MicroBench · train", "Cycles", "IPC"],
+    rows: [
+      ["Earlier baseline", "6,083,063,525", "0.032244"],
+      ["With forwarding", "6,052,426,014", "0.032407"],
+      ["Change", "−0.50%", "+0.51%"],
+    ],
+    tradeoff: "The forwarding build used 30.6 million fewer cycles in this run. Its longest synthesis path took 2.103 ns, from a CSR read through writeback selection, the forwarding mux and the branch comparator to the predictor counter.",
+    cacheResult: "In an earlier cache experiment, I tuned the line size and AXI burst reads. The average miss penalty fell from 307.6 to 14.5 cycles and the average access time from 11.17 to 1.48 cycles.",
+    result: "RT-Thread on the earlier multicycle core",
+    stats: ["Cycles", "Instructions retired", "Average IPC"],
+    physical: "Synthesis and physical design",
+    physicalText: "An earlier design used registers for instruction cache storage. A smaller configuration reduced synthesized standard-cell area by 46.1% as hit rate fell from 96.69% to 90.10%.",
+    timing: "I used Yosys and iSTA for synthesis and timing analysis, then Innovus for placement and routing. Post-route timing analysis exposed redundant address comparisons. Removing them helped close timing at 144 MHz on ICS55.",
+    layout: "Layout of an earlier RV32E core",
+    open: "Open full size",
   },
-} as const;
-
-const challenges = {
-  zh: [
-    ["IFU/WBU ready 死锁", "取指端与写回端的 ready 信号相互依赖，导致流水线停滞。重新划分握手逻辑，由各级缓存状态和下游接收能力决定是否推进，消除 ready 信号闭环。"],
-    ["PC 与指令不匹配", "取指请求发出后，当前 PC 可能先发生变化。请求发出时保存 PC，响应到达时再将对应 PC 与指令一同写入缓冲，避免返回指令与地址错配。"],
-    ["跳转与过期指令", "分支、跳转或异常发生时，仍可能有尚未返回的取指请求。通过记录请求状态和响应归属，丢弃不再属于当前执行路径的指令。"],
-    ["AXI 仲裁与响应归属", "指令缓存回填与访存请求共用 AXI 通道。仲裁器记录请求来源，并将返回数据交给对应模块，避免可变延迟下的响应错配。"],
-  ],
-  en: [
-    ["IFU/WBU ready deadlock", "Fetch and writeback stalled because their ready signals depended on each other. Reworking the handshake logic around local buffered state and downstream acceptance removed the ready-signal loop."],
-    ["PC and instruction mismatch", "The current PC can change before an instruction request completes. The request PC is saved when issued and written into the instruction buffer with the returned instruction, keeping each instruction paired with its address."],
-    ["Redirect and stale instructions", "Branches, jumps and exceptions can occur while instruction requests are still pending. Request-state and response-ownership tracking allow the core to discard instructions outside the current execution path."],
-    ["AXI arbitration and response ownership", "Instruction-cache refills and load/store requests share an AXI channel. The arbiter records each request's source and routes returned data to the corresponding module, preserving response ownership under variable latency."],
-  ],
 } as const;
 
 export function RiscvCpuPage({ locale }: { locale: Locale }) {
   const zh = locale === "zh";
   const t = copy[locale];
-  return <main id="main-content" className="page-shell" lang={zh ? "zh-CN" : "en"}>
-    <ReadingText as="p" className="eyebrow">{t.label}</ReadingText>
-    <ReadingText as="h1" className="page-title">{t.title}</ReadingText>
-    <ReadingText as="p" className="lead" style={{ marginTop: "1.5rem" }}>{t.lead}</ReadingText>
-    <div className="button-row"><a className="button button-primary" href="https://github.com/gaozhouhao/RISCV32" target="_blank" rel="noreferrer">{t.repo}</a><a className="button" href="https://github.com/gaozhouhao/ysyxSoC" target="_blank" rel="noreferrer">{t.socRepo}</a></div>
-
-    <section className="section cpu-overview">
-      <div className="prose-section">
-        <ReadingText as="h2">{t.overview}</ReadingText>
-        <ReadingText as="p">{t.overviewText}</ReadingText>
-        <ReadingText as="p">{t.overviewText2}</ReadingText>
+  const schematic = zh ? "/projects/rv32e-pipeline.svg" : "/projects/rv32e-pipeline-en.svg";
+  return (
+    <main id="main-content" className={"page-shell " + styles.cpu} lang={zh ? "zh-CN" : "en"}>
+      <ReadingText className="eyebrow">RV32E · Verilog / SystemVerilog · ysyxSoC</ReadingText>
+      <ReadingText as="h1" className="page-title">{t.title}</ReadingText>
+      <ReadingText className="lead">{t.intro}</ReadingText>
+      <div className="button-row">
+        <a className="button button-primary" href={repo} {...newTab}>{t.project} ↗</a>
+        <a className="button" href="https://github.com/gaozhouhao/ysyxSoC" {...newTab}>ysyxSoC ↗</a>
       </div>
-      <figure className="evidence">
-        <a href="/projects/cpu_arch.jpg" target="_blank" rel="noreferrer" title={zh ? "点击查看原图（新窗口）" : "Open full-size image (new tab)"}>
-          <Image src="/projects/cpu_arch.jpg" alt={zh ? "RV32E 多周期处理器架构图" : "RV32E multicycle processor architecture"} width={1087} height={868} sizes="(max-width: 480px) 90vw, 448px" />
-        </a>
-        <ReadingText as="figcaption">{zh ? "早期多周期版本的处理器模块与数据通路。" : "Modules and datapath of the earlier multicycle core."}</ReadingText>
-      </figure>
-    </section>
-    <section className="section split"><div><ReadingText as="h2" className="section-heading">{t.architecture}</ReadingText><ReadingText as="p" className="section-intro">{t.architectureText}</ReadingText><ReadingText as="p" className="section-intro">{t.architectureText2}</ReadingText></div><dl className="fact-panel"><dt>{zh ? "个人工作" : "Role"}</dt><ReadingText as="dd">{zh ? "微架构设计、RTL 设计、SoC 集成、验证与后端流程探索" : "Microarchitecture, RTL design, SoC integration, verification, and backend-flow exploration"}</ReadingText><dt>{zh ? "处理器结构" : "Core structure"}</dt><ReadingText as="dd">{zh ? "五级流水线；已实现 2-bit 分支预测" : "Five-stage pipeline with 2-bit branch prediction"}</ReadingText><dt>{zh ? "硬件描述语言与软件" : "HDL / software"}</dt><ReadingText as="dd">{zh ? "Verilog、SystemVerilog、Chisel、C、C++、RISC-V 汇编" : "Verilog, SystemVerilog, Chisel, C, C++, RISC-V assembly"}</ReadingText></dl></section>
 
-    <section className="section"><ReadingText as="h2" className="section-heading">{t.isa}</ReadingText><div className="prose-section"><ReadingText as="p">{t.isaText}</ReadingText><ReadingText as="p">{t.isaText2}</ReadingText></div></section>
-    <section className="section"><ReadingText as="h2" className="section-heading">{t.verification}</ReadingText><div className="prose-section"><ReadingText as="p">{t.verificationText}</ReadingText><ReadingText as="p">{t.verificationText2}</ReadingText></div></section>
+      <section className={styles.section}>
+        <div className={styles.heading}>
+          <ReadingText as="h2">{t.diagram}</ReadingText>
+          <a href={schematic} {...newTab}>{t.expand} ↗</a>
+        </div>
+        <figure className={styles.arch}>
+          <a href={schematic} {...newTab}>
+            <Image src={schematic} alt={t.diagramAlt} width={1920} height={902} unoptimized />
+          </a>
+          <div className={styles.mobileDiagram}>
+            <div className={styles.returnPath}>
+              <span>{zh ? "分支纠错" : "Branch redirect"}</span>
+            </div>
+            <div className={styles.stages}>
+              {["IFU", "IDU", "EXU", "LSU", "WBU"].map((name, i) =>
+                <span key={name}><strong>{name}</strong>{t.stages[i]}</span>
+              )}
+            </div>
+            <div className={styles.memoryPath}>
+              <span>{zh ? "指令缓存" : "I-cache"}</span>
+              <span>{zh ? "数据访存" : "Data access"}</span>
+            </div>
+            <div className={styles.axi}>{zh ? "AXI 仲裁器" : "AXI arbiter"}　→　ysyxSoC</div>
+          </div>
+          <ReadingText as="figcaption">{t.pipeline}</ReadingText>
+        </figure>
+        <ReadingText>{t.control}</ReadingText>
+      </section>
 
-    <section className="section split"><figure className="evidence"><a href="/projects/riscv32-layout.png" target="_blank" rel="noreferrer" title={zh ? "点击查看原图（新窗口）" : "Open full-size image (new tab)"}><Image src="/projects/riscv32-layout.png" alt={zh ? "RV32E RISC-V 处理器版图" : "RV32E RISC-V processor layout"} width={765} height={762} sizes="(max-width:800px) 100vw,50vw" /></a><ReadingText as="figcaption">{t.layoutCaption}</ReadingText></figure><div><ReadingText as="h2" className="section-heading">{t.soc}</ReadingText><ReadingText as="p" className="section-intro">{t.socText}</ReadingText><ReadingText as="h3" className="subsection-title">{zh ? "指令缓存" : "Instruction cache"}</ReadingText><ReadingText as="p" className="section-intro">{t.cacheText}</ReadingText></div></section>
+      <section className={styles.section}>
+        <ReadingText as="h2">{t.hazard}</ReadingText>
+        <ReadingText>{t.hazardText}</ReadingText>
+        <InstructionTrace locale={locale} />
+      </section>
 
-    <section className="section"><ReadingText as="h2" className="section-heading">{t.backend}</ReadingText><ReadingText as="p" className="section-intro">{t.backendText}</ReadingText><div className="timeline"><div><span>01</span><strong>{zh ? "RTL 与验证" : "RTL and verification"}</strong><ReadingText as="p">{zh ? "完成多周期控制设计，通过差分测试和波形检查验证功能。" : "Established a functional loop through multi-cycle control, differential testing, and waveform debug."}</ReadingText></div><div><span>02</span><strong>{zh ? "SoC 与缓存" : "SoC and cache"}</strong><ReadingText as="p">{zh ? "接入 AXI4-Lite、外设与指令缓存，处理总线和控制流问题。" : "Integrated AXI4-Lite, peripherals, and ICache while resolving bus and control-flow issues."}</ReadingText></div><div><span>03</span><strong>{zh ? "实现流程" : "Implementation flow"}</strong><ReadingText as="p">{zh ? "完成综合与静态时序分析，并探索 Innovus 物理实现，检查面积和关键路径。" : "Moved through synthesis, STA, and Innovus exploration to inspect area and critical paths."}</ReadingText></div></div></section>
+      <section className={styles.section}>
+        <ReadingText as="h2">{t.front}</ReadingText>
+        <div className={styles.front}>
+          <figure>
+            <ReadingText as="h3">{t.cache}</ReadingText>
+            <ReadingText>{t.cacheText}</ReadingText>
+            <div className={styles.cells}>
+              {["lbu", "andi", "beqz", "lui"].map((op, i) =>
+                <span key={op} className={i === 1 ? styles.selected : undefined}>
+                  <code>+{i * 4}</code><strong>{op}</strong>
+                </span>
+              )}
+            </div>
+            <ReadingText as="figcaption">{t.cacheCaption}</ReadingText>
+          </figure>
+          <figure>
+            <ReadingText as="h3">{t.branch}</ReadingText>
+            <ReadingText>{t.branchText}</ReadingText>
+            <div className={styles.cells}>
+              {t.states.map((state, i) =>
+                <span key={state} className={i > 1 ? styles.selected : undefined}>
+                  <code>{["00", "01", "10", "11"][i]}</code><strong>{state}</strong>
+                </span>
+              )}
+            </div>
+            <ReadingText as="figcaption">{t.branchCaption}</ReadingText>
+          </figure>
+        </div>
+        <ReadingText>{t.cacheResult}</ReadingText>
+      </section>
 
-    <section className="section"><ReadingText as="h2" className="section-heading">{t.challenges}</ReadingText><div className="challenge-grid">{challenges[locale].map(([title, text], index) => <article className="challenge-card" key={title}><ReadingText as="p" className="eyebrow">0{index + 1}</ReadingText><ReadingText as="h3">{title}</ReadingText><ReadingText as="p">{text}</ReadingText></article>)}</div></section>
+      <section className={styles.section}>
+        <ReadingText as="h2">{t.system}</ReadingText>
+        <ReadingText>{t.bus}</ReadingText>
+        <ol className={styles.boot}>
+          {t.boot.map(([name, description]) => (
+            <li key={name}><strong>{name}</strong><ReadingText>{description}</ReadingText></li>
+          ))}
+        </ol>
+      </section>
 
-    <section className="section"><ReadingText as="h2" className="section-heading">{t.results}</ReadingText><ReadingText as="p" className="section-intro">{t.resultsText}</ReadingText><div className="result-showcase"><ReadingText as="p" className="eyebrow">{t.resultLabel}</ReadingText><table className="result-table"><tbody><tr><th>{zh ? "执行周期" : "Cycles"}</th><td>29,825,900</td></tr><tr><th>{zh ? "已提交指令数" : "Instructions retired"}</th><td>590,845</td></tr><tr><th>{zh ? "平均每周期指令数（IPC）" : "Instructions per cycle (IPC)"}</th><td>0.0198</td></tr></tbody></table></div></section>
+      <section className={styles.section}>
+        <ReadingText as="h2">{t.verification}</ReadingText>
+        <ReadingText>{t.diff}</ReadingText>
+        <ReadingText>{t.analysis}</ReadingText>
+        <div className={styles.sources}>
+          {["cachesim", "branchsim"].map(name => <a key={name} href={rtl + "/tools/" + name} {...newTab}>{name} ↗</a>)}
+        </div>
+        <ReadingText as="h3">{t.measurement}</ReadingText>
+        <table className={styles.tools}>
+          <thead><tr>{t.columns.map(col => <th key={col} scope="col">{col}</th>)}</tr></thead>
+          <tbody>{t.rows.map(([name, cycles, ipc]) => (
+            <tr key={name}><th scope="row">{name}</th><td>{cycles}</td><td>{ipc}</td></tr>
+          ))}</tbody>
+        </table>
+        <ReadingText>{t.tradeoff}</ReadingText>
+        <ReadingText as="h3">{t.result}</ReadingText>
+        <dl className={styles.stats}>
+          {t.stats.map((label, i) => (
+            <div key={label}><dt>{label}</dt><dd>{["29,825,900", "590,845", "0.0198"][i]}</dd></div>
+          ))}
+        </dl>
+      </section>
 
-    <section className="prose-section"><ReadingText as="h2">{t.future}</ReadingText><ReadingText as="p">{t.futureText}</ReadingText></section>
-    <ProjectNavigation />
-  </main>;
+      <section className={styles.section + " " + styles.physical}>
+        <div>
+          <ReadingText as="h2">{t.physical}</ReadingText>
+          <ReadingText>{t.physicalText}</ReadingText>
+          <ReadingText>{t.timing}</ReadingText>
+          <a href="/projects/cpu_arch.jpg" {...newTab}>{zh ? "查看早期多周期架构图" : "View the earlier multicycle design"} ↗</a>
+        </div>
+        <figure>
+          <a href="/projects/riscv32-layout.png" {...newTab} title={t.open}>
+            <Image src="/projects/riscv32-layout.png" alt={t.layout} width={765} height={762} sizes="(max-width: 400px) 85vw, 320px" />
+          </a>
+          <ReadingText as="figcaption">{t.layout}</ReadingText>
+        </figure>
+      </section>
+      <ProjectNavigation />
+    </main>
+  );
 }
 
-export default function Page() { return <RiscvCpuPage locale="zh" />; }
+export default function Page() {
+  return <RiscvCpuPage locale="zh" />;
+}
