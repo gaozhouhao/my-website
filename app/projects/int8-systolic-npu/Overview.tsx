@@ -52,8 +52,8 @@ export default function Overview({ locale }: { locale: Locale }) {
       <ReadingText as="p">{t("PE 对 INT8 乘积做 INT32 累加。最后一个 K 分块完成后，后处理按标志位加偏置、重定量并执行 ReLU，再将结果写回 DDR，供后续任务读取。", "The PEs accumulate INT8 products in INT32. After the final K tile, the postprocessor applies bias, requantization and ReLU as enabled, then writes the result to DDR for later tasks.")}</ReadingText>
       </div>
       <figure className={styles.diagram}>
-        <a href="/projects/npu-system-architecture.png" target="_blank" rel="noreferrer" aria-label={t("查看系统架构原图（新窗口）", "Open full-size system architecture in a new tab")}><Image src="/projects/npu-system-architecture.png" alt={t("NPU 系统架构：读取互连、任务调度、计算引擎与共享写回通路", "NPU system architecture: read interconnect, task dispatch, compute engines and shared writeback")} width={1492} height={1790} sizes="(max-width: 800px) 100vw, 384px" priority /></a>
-        <ReadingText as="figcaption">{t("实线为数据，虚线为控制与配置。点击查看原图。", "Solid lines show data; dashed lines show control and configuration. Select the image for full detail.")}</ReadingText>
+        <a href="/projects/npu-system-architecture.png" target="_blank" rel="noreferrer" aria-label={t("查看完整系统架构图（新窗口）", "Open full-size system architecture in a new tab")}><Image src={t("/projects/npu-system-zh.svg", "/projects/npu-system-en.svg")} alt={t("NPU 系统架构：读取互连、任务调度、计算引擎与共享写回通路", "NPU system architecture: read interconnect, task dispatch, compute engines and shared writeback")} width={640} height={692} unoptimized priority /></a>
+        <ReadingText as="figcaption">{t("实线表示数据，虚线表示控制信号。点击查看完整系统架构图。", "Solid lines carry data and dashed lines carry control signals. Select the diagram for the full architecture.")}</ReadingText>
       </figure>
     </section>
 

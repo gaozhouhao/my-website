@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="692" viewBox="0 0 640 692" fill="none" role="img" aria-labelledby="title">
+  <title id="title">NPU command dispatch, data reads and writeback</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#25465c"/></marker>
+    <marker id="control" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="3.5" markerHeight="3.5" orient="auto"><path d="M0 0 10 5 0 10Z" fill="#705c8c"/></marker>
+  </defs>
+  <g font-family="Arial, Microsoft YaHei, PingFang SC, sans-serif" text-anchor="middle">
+    <g transform="translate(4 6)">
+      <rect width="270" height="98" rx="7" fill="#243f53" stroke="#243f53" stroke-width="2"/>
+      <text x="135" y="41" font-size="26" font-weight="bold" fill="white">Host</text>
+      <text x="135" y="76" font-size="23" fill="#dbe7ee">Base and count</text>
+    </g>
+    <g transform="translate(308 6)">
+      <rect width="270" height="98" rx="7" fill="#243f53" stroke="#243f53" stroke-width="2"/>
+      <text x="135" y="41" font-size="26" font-weight="bold" fill="white">External DDR</text>
+      <text x="135" y="76" font-size="23" fill="#dbe7ee">Data and descriptors</text>
+    </g>
+    <g transform="translate(4 187)">
+      <rect width="270" height="98" rx="7" fill="#fcfbf8" stroke="#91a5b0" stroke-width="2"/>
+      <text x="135" y="41" font-size="26" font-weight="bold" fill="#223e52">Command reader</text>
+      <text x="135" y="76" font-size="23" fill="#4d6878">Decode and dispatch</text>
+    </g>
+    <g transform="translate(308 187)">
+      <rect width="270" height="98" rx="7" fill="#fcfbf8" stroke="#91a5b0" stroke-width="2"/>
+      <text x="135" y="41" font-size="26" font-weight="bold" fill="#223e52">AXI read fabric</text>
+      <text x="135" y="76" font-size="23" fill="#4d6878">Fetch operands</text>
+    </g>
+    <g transform="translate(4 405)">
+      <rect width="178" height="146" rx="7" fill="#e2f1ef" stroke="#659790" stroke-width="2"/>
+      <rect x="65" y="14" width="10" height="10" fill="#205a60"/><rect x="78" y="14" width="10" height="10" fill="#205a60"/><rect x="91" y="14" width="10" height="10" fill="#205a60"/><rect x="104" y="14" width="10" height="10" fill="#49ab9b"/><rect x="65" y="27" width="10" height="10" fill="#205a60"/><rect x="78" y="27" width="10" height="10" fill="#205a60"/><rect x="91" y="27" width="10" height="10" fill="#49ab9b"/><rect x="104" y="27" width="10" height="10" fill="#205a60"/><rect x="65" y="40" width="10" height="10" fill="#205a60"/><rect x="78" y="40" width="10" height="10" fill="#49ab9b"/><rect x="91" y="40" width="10" height="10" fill="#205a60"/><rect x="104" y="40" width="10" height="10" fill="#205a60"/><rect x="65" y="53" width="10" height="10" fill="#49ab9b"/><rect x="78" y="53" width="10" height="10" fill="#205a60"/><rect x="91" y="53" width="10" height="10" fill="#205a60"/><rect x="104" y="53" width="10" height="10" fill="#205a60"/>
+      <text x="89" y="99" fill="#153f47" font-size="26" font-weight="bold">Matrix</text>
+      <text x="89" y="129" fill="#34595e" font-size="23">4 × 4 INT8</text>
+    </g>
+    <g transform="translate(210 405)">
+      <rect width="178" height="146" rx="7" fill="#e2f1ef" stroke="#659790" stroke-width="2"/>
+      <path d="M67 16h44v44H67ZM89 16v44M67 38h44" stroke="#205a60" stroke-width="3"/><path d="M89 16h22v22H89Z" fill="#205a60"/>
+      <text x="89" y="99" fill="#153f47" font-size="26" font-weight="bold">Pooling</text>
+      <text x="89" y="129" fill="#34595e" font-size="23">Max · Avg</text>
+    </g>
+    <g transform="translate(416 405)">
+      <rect width="178" height="146" rx="7" fill="#e2f1ef" stroke="#659790" stroke-width="2"/>
+      <circle cx="89" cy="38" r="23" stroke="#205a60" stroke-width="3.5"/><path d="M89 24v28M75 38h28" stroke="#205a60" stroke-width="4"/>
+      <text x="89" y="99" fill="#153f47" font-size="26" font-weight="bold">Residual</text>
+      <text x="89" y="129" fill="#34595e" font-size="23">Add</text>
+    </g>
+    <rect x="4" y="613" width="590" height="74" rx="7" fill="#fcfbf8" stroke="#91a5b0" stroke-width="2"/>
+    <text x="299" y="659" font-size="26" font-weight="bold" fill="#223e52">Shared AXI writeback</text>
+  </g>
+  <g stroke="#705c8c" stroke-width="3.5" stroke-dasharray="9 6">
+    <path d="M138 105V183" marker-end="url(#control)"/>
+    <path d="M138 286V325M64 325H476"/>
+    <path d="M64 325V402" marker-end="url(#control)"/>
+    <path d="M270 325V402" marker-end="url(#control)"/>
+    <path d="M476 325V402" marker-end="url(#control)"/>
+  </g>
+  <g stroke="#25465c" stroke-width="3.5">
+    <path d="M443 105V183" marker-end="url(#arrow)"/>
+    <path d="M307 236H277" marker-end="url(#arrow)"/>
+    <path d="M443 286V366M122 366H534" stroke="#f5f1ea" stroke-width="11"/>
+    <path d="M443 286V366M122 366H534"/>
+    <path d="M122 366V402" marker-end="url(#arrow)"/>
+    <path d="M328 366V402" marker-end="url(#arrow)"/>
+    <path d="M534 366V402" marker-end="url(#arrow)"/>
+    <path d="M93 552V610" marker-end="url(#arrow)"/>
+    <path d="M299 552V610" marker-end="url(#arrow)"/>
+    <path d="M505 552V610" marker-end="url(#arrow)"/>
+    <path d="M595 650H631V55H581" marker-end="url(#arrow)"/>
+  </g>
+  <g fill="#25465c"><circle cx="443" cy="366" r="5"/><circle cx="328" cy="366" r="5"/></g>
+  <g fill="#705c8c"><circle cx="138" cy="325" r="5"/><circle cx="270" cy="325" r="5"/></g>
+</svg>

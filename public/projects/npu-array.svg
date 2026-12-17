@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 800" width="1000" height="800" role="img" aria-labelledby="title desc">
+  <title id="title">4 × 4 INT8 systolic array</title>
+  <desc id="desc">Four activation streams and four weight streams enter a grid of sixteen multiply-accumulate units from adjacent sides. One diagonal wavefront is highlighted.</desc>
+  <defs>
+  <radialGradient id="bg"><stop stop-color="#21384c"/><stop offset="1" stop-color="#0b192a"/></radialGradient>
+  <pattern id="grid" width="104" height="62" patternUnits="userSpaceOnUse" x="32" y="21">
+    <path d="M0 0 104 62M0 62 104 0" fill="none" stroke="#aac2db" stroke-opacity=".09" stroke-width="1.4"/>
+  </pattern>
+  <g id="pe" stroke-linejoin="round">
+    <path d="M-84 0 0 50 84 0V19L0 69 -84 19Z" fill="#7d98aa" stroke="#071624" stroke-width="2"/>
+    <path d="M0 50 84 0V19L0 69Z" fill="#496177"/>
+    <path d="M-84 11 0 61 84 11" fill="none" stroke="#0a1b2d" stroke-width="2"/>
+    <path d="M-84 0 0 -50 84 0 0 50Z" fill="#dbe7ee" stroke="#b2c7d3" stroke-width="2"/>
+    <path d="M-71 0 0 -42 71 0 0 42Z" fill="none" stroke="#b2c7d3" stroke-width="1.6"/>
+    <g transform="matrix(1 .596 -1 .596 0 0)" fill="none" stroke="#27465a" stroke-width="2.7">
+      <circle cx="-15" cy="0" r="12"/>
+      <circle cx="15" cy="0" r="12"/>
+      <path d="M-20 -5l10 10m-10 0 10 -10M8 0h14m-7 -7V7M-3 0H3"/>
+      <path d="M-15 -12V-29M-27 0h-9M27 0h9M15 12v10h17v-8" stroke-width="1.6"/>
+    </g>
+  </g>
+  <g id="wave" stroke-linejoin="round">
+    <path d="M-84 0 0 50 84 0V19L0 69 -84 19Z" fill="#3faca8" stroke="#071624" stroke-width="2"/>
+    <path d="M0 50 84 0V19L0 69Z" fill="#237676"/>
+    <path d="M-84 11 0 61 84 11" fill="none" stroke="#0a1b2d" stroke-width="2"/>
+    <path d="M-84 0 0 -50 84 0 0 50Z" fill="#7ee4d6" stroke="#4dc6bd" stroke-width="2"/>
+    <path d="M-71 0 0 -42 71 0 0 42Z" fill="none" stroke="#4dc6bd" stroke-width="1.6"/>
+    <g transform="matrix(1 .596 -1 .596 0 0)" fill="none" stroke="#0b4b55" stroke-width="2.7">
+      <circle cx="-15" cy="0" r="12"/>
+      <circle cx="15" cy="0" r="12"/>
+      <path d="M-20 -5l10 10m-10 0 10 -10M8 0h14m-7 -7V7M-3 0H3"/>
+      <path d="M-15 -12V-29M-27 0h-9M27 0h9M15 12v10h17v-8" stroke-width="1.6"/>
+    </g>
+  </g>
+  <g id="feed" stroke="currentColor" stroke-width="4" fill="none">
+    <path d="M-141 -84.1 -31 -18.5"/>
+    <path d="M-116 -71.5h23v18h-23Z" fill="currentColor" transform="rotate(30.8 -104.5 -62.5)" stroke="none"/>
+    <path d="M-63 -37.6l-22 -3 9 -15Z" fill="currentColor" stroke="none"/>
+    <circle cx="-141" cy="-84.1" r="6" fill="#0b192a"/>
+  </g>
+  </defs>
+  <rect width="1000" height="800" fill="url(#bg)"/>
+  <rect width="1000" height="800" fill="url(#grid)"/>
+  <path d="M500 175 933 433 500 691 67 433Z" fill="#122738" stroke="#466478" stroke-width="2"/>
+  <path d="M67 433 500 691 933 433v16L500 707 67 449Z" fill="#091828" stroke="#39556a" stroke-width="2"/>
+  <path d="M67 441 500 699 933 441" stroke="#293f54" fill="none"/>
+  <use xlink:href="#feed" transform="translate(500 238)" color="#77ddcf"/>
+  <use xlink:href="#feed" transform="translate(500 238) scale(-1 1)" color="#efb578"/>
+  <use xlink:href="#feed" transform="translate(396 300)" color="#77ddcf"/>
+  <use xlink:href="#feed" transform="translate(604 300) scale(-1 1)" color="#efb578"/>
+  <use xlink:href="#feed" transform="translate(292 362)" color="#77ddcf"/>
+  <use xlink:href="#feed" transform="translate(708 362) scale(-1 1)" color="#efb578"/>
+  <use xlink:href="#feed" transform="translate(188 424)" color="#77ddcf"/>
+  <use xlink:href="#feed" transform="translate(812 424) scale(-1 1)" color="#efb578"/>
+  <path d="M500 238l104 62M500 238l-104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <path d="M604 300l104 62M604 300l-104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <path d="M708 362l104 62M708 362l-104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <path d="M812 424l-104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <path d="M396 300l104 62M396 300l-104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <path d="M500 362l104 62M500 362l-104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <path d="M604 424l104 62M604 424l-104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <path d="M708 486l-104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <path d="M292 362l104 62M292 362l-104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <path d="M396 424l104 62M396 424l-104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <path d="M500 486l104 62M500 486l-104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <path d="M604 548l-104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <path d="M188 424l104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <path d="M292 486l104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <path d="M396 548l104 62" stroke="#adbfcb" stroke-width="4" fill="none"/>
+  <use xlink:href="#pe" x="500" y="238"/>
+  <use xlink:href="#pe" x="604" y="300"/>
+  <use xlink:href="#pe" x="396" y="300"/>
+  <use xlink:href="#pe" x="708" y="362"/>
+  <use xlink:href="#pe" x="500" y="362"/>
+  <use xlink:href="#pe" x="292" y="362"/>
+  <use xlink:href="#wave" x="812" y="424"/>
+  <use xlink:href="#wave" x="604" y="424"/>
+  <use xlink:href="#wave" x="396" y="424"/>
+  <use xlink:href="#wave" x="188" y="424"/>
+  <use xlink:href="#pe" x="708" y="486"/>
+  <use xlink:href="#pe" x="500" y="486"/>
+  <use xlink:href="#pe" x="292" y="486"/>
+  <use xlink:href="#pe" x="604" y="548"/>
+  <use xlink:href="#pe" x="396" y="548"/>
+  <use xlink:href="#pe" x="500" y="610"/>
+  <g font-family="Arial, sans-serif" font-weight="bold" font-size="32" letter-spacing="2">
+    <text x="86" y="103" fill="#77ddcf">A · INT8</text>
+    <text x="914" y="103" text-anchor="end" fill="#efb578">B · INT8</text>
+    <text x="86" y="725" fill="#dbe7ee">4 × 4</text>
+    <text x="914" y="725" text-anchor="end" fill="#dbe7ee">INT32 ACC</text>
+  </g>
+</svg>

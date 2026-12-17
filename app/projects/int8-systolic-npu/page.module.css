@@ -100,8 +100,10 @@
 .commandMap span { font-size: .85rem; }
 .opTable { margin: .8rem 0; }
 .opTable p { margin: 0; line-height: 1.65; }
-@media (max-width: 700px) {
+@media (max-width: 880px) {
   .systemSpread { grid-template-columns: 1fr; gap: .8rem; }
+}
+@media (max-width: 700px) {
   .commandMap { grid-template-columns: repeat(3, 1fr); }
   .opTable th:first-child { min-width: 5.4rem; }
 }
