@@ -1,14 +1,17 @@
 import ReadingText from "../../../components/ReadingText";
 import Image from "next/image";
+import Architecture from "./Architecture";
+import Optimizations from "./Optimizations";
+import Performance from "./Performance";
+import models from "./performance.json";
 import ProjectNavigation from "../../../components/ProjectNavigation";
 import type { Locale } from "../../../lib/i18n";
 import styles from "./page.module.css";
 
-const runs = [
-  { zh: "Burst，串行供数", en: "Burst · Serial loading", cycles: 1212904532 },
-  { zh: "Burst，双缓冲", en: "Burst · Double buffering", cycles: 948269129 },
-  { zh: "当前版本", en: "Current design", cycles: 489351345 },
-];
+const { stages } = models[0];
+const baseline = stages[0];
+const last = stages[stages.length - 1];
+const reduction = (from: number, to: number) => `${((1 - to / from) * 100).toFixed(2)}%`;
 
 // First 64 bytes of the SmallCNN deployment's artifacts/npu/commands.bin.
 const convDescriptor = [
@@ -31,95 +34,106 @@ export default function Overview({ locale }: { locale: Locale }) {
     <ReadingText as="p" className="eyebrow">{t("数字集成电路 · RTL · 模型编译", "Digital IC · RTL · Model compilation")}</ReadingText>
     <header className={styles.heading}>
       <ReadingText as="h1" className="page-title">{t("INT8 NPU", "INT8 NPU")}</ReadingText>
-      <ReadingText as="p" className={styles.subtitle}>{t("4×4 脉动阵列与 ResNet-50 整数推理", "4×4 systolic array and ResNet-50 integer inference")}</ReadingText>
+      <ReadingText className={styles.subtitle}>{t("基于脉动阵列的 INT8 NPU 设计与软硬件协同优化", "Hardware and compiler co-design for a systolic array")}</ReadingText>
       <ReadingText className={styles.intro}>{t(
-        "我独立设计并实现了这款 NPU 和配套的 TFLite/ONNX 编译工具。编译器将模型转换为硬件任务，由 NPU 读取并执行。项目仍在迭代，当前版本已在 RTL 仿真中跑通 ResNet-50，各层的整数输出均与参考模型一致。",
-        "I independently designed and implemented the NPU and its TFLite/ONNX compiler. The compiler turns a model into tasks that the NPU fetches and executes. Development is ongoing. The current RTL runs the full ResNet-50 workload in simulation and matches the integer reference at every layer."
+        "我独立设计了这款 NPU 和配套的 TFLite/ONNX 编译工具。最初，4×4 脉动阵列直接从 DDR 取数，整网有效 PE 利用率只有 50.43%。我把重复使用的输入和权重留在片上，再让编译器逐层选择分块和读取方式。同样的 16 个 PE，运行 ResNet-50 少用了 1.47 亿个周期。",
+        "I designed the NPU and its TFLite/ONNX compiler. With direct DDR reads, the 4×4 array reached 50.43% effective PE utilization across ResNet-50. I kept frequently reused inputs and weights on chip and let the compiler choose tiling and read paths for each layer. The same 16 PEs finished the network in 147 million fewer cycles."
       )}</ReadingText>
     </header>
     <dl className={styles.metrics}>
-      <div><dt>4×4</dt><ReadingText as="dd">{t("INT8 脉动阵列", "INT8 systolic array")}</ReadingText></div>
-      <div><dt>72</dt><ReadingText as="dd">{t("条硬件任务全部通过数值校验", "hardware tasks, all numerically verified")}</ReadingText></div>
-      <div><dt>2.48×</dt><ReadingText as="dd">{t("同频加速比 · 相比串行供数基线", "speedup at equal clock frequency vs. serial-loading baseline")}</ReadingText></div>
-    </dl>
-
-    <section className={`${styles.section} ${styles.systemSpread}`} aria-labelledby="npu-system">
-      <div>
-      <ReadingText as="h2" id="npu-system">{t("系统架构", "System architecture")}</ReadingText>
-      <ReadingText as="p">{t("主机提供任务描述符的起始地址与数量，NPU 自主读取并调度。矩阵乘法、卷积和全连接共用计算引擎，池化与残差加法使用独立引擎；不同任务通过 DDR 交接数据。", "The host supplies a descriptor base address and count; the NPU fetches and schedules the tasks. GEMM, convolution and fully connected layers share the matrix engine, while pooling and residual addition use dedicated engines. Separate tasks exchange data through DDR.")}</ReadingText>
-      <ReadingText as="h3">{t("一条卷积如何执行", "How a convolution executes")}</ReadingText>
-      <ReadingText as="p">{t("命令读取器解码后，通过 valid/ready 把任务交给矩阵引擎。DMA 根据卷积坐标读取输入窗口与权重，装入 A/B 双缓冲；阵列处理当前分块时，另一组缓冲可准备下一块。", "After decoding, the command reader hands the task to the matrix engine through valid/ready. DMA fetches input windows and weights into the A/B banks. While the array processes one tile, the alternate banks can prepare the next.")}</ReadingText>
-      <ReadingText as="p">{t("PE 对 INT8 乘积做 INT32 累加。最后一个 K 分块完成后，后处理按标志位加偏置、重定量并执行 ReLU，再将结果写回 DDR，供后续任务读取。", "The PEs accumulate INT8 products in INT32. After the final K tile, the postprocessor applies bias, requantization and ReLU as enabled, then writes the result to DDR for later tasks.")}</ReadingText>
-      </div>
-      <figure className={styles.diagram}>
-        <a href="/projects/npu-system-architecture.png" target="_blank" rel="noreferrer" aria-label={t("查看完整系统架构图（新窗口）", "Open full-size system architecture in a new tab")}><Image src={t("/projects/npu-system-zh.svg", "/projects/npu-system-en.svg")} alt={t("NPU 系统架构：读取互连、任务调度、计算引擎与共享写回通路", "NPU system architecture: read interconnect, task dispatch, compute engines and shared writeback")} width={640} height={692} unoptimized priority /></a>
-        <ReadingText as="figcaption">{t("实线表示数据，虚线表示控制信号。点击查看完整系统架构图。", "Solid lines carry data and dashed lines carry control signals. Select the diagram for the full architecture.")}</ReadingText>
-      </figure>
-    </section>
-
-    <section className={`${styles.section} ${styles.workGrid}`} aria-label={t("三项核心工作", "Three areas of implementation")}>
       {[
-        ["计算与存储", "Compute and memory", "设计 INT8 乘加阵列、INT32 累加和量化后处理，结合分块调度、A/B 双缓冲与数据复用，协调数据搬运、计算和写回。", "Designed the INT8 MAC array, INT32 accumulation and quantized postprocessing. Tiled scheduling, A/B double buffering and data reuse coordinate transfers, computation and writeback."],
-        ["模型编译", "Model compilation", "实现算子映射、权重布局、量化参数转换与 DDR 内存规划，将 ResNet-50 转换为 72 条硬件任务，由 NPU 自主调度执行。", "Implemented operator mapping, weight layouts, quantization conversion and DDR allocation. ResNet-50 compiles into 72 hardware tasks for autonomous execution by the NPU."],
-        ["验证与优化", "Validation and optimization", "建立独立整数参考模型，逐层核对 RTL 输出及完整 DDR 数据；通过统一条件的性能对照，测量双缓冲和后续优化的实际收益。", "Built an independent integer reference model to check each layer and the complete DDR contents. Matched-condition benchmarks measure the gains from double buffering and subsequent optimizations."],
-      ].map(([cn, en, bodyCn, bodyEn]) => <article key={en}><ReadingText as="h2">{t(cn, en)}</ReadingText><ReadingText as="p">{t(bodyCn, bodyEn)}</ReadingText></article>)}
+        [(baseline.cycles / last.cycles).toFixed(2) + "×", t("整网加速比", "Network speedup")],
+        [last.utilization!.toFixed(2) + "%", t("有效 PE 利用率", "Effective PE utilization")],
+        [reduction(baseline.reads!, last.reads!), t("AXI 读取量降幅", "Fewer AXI read beats")],
+        [reduction(baseline.cycles, last.cycles), t("整网周期降幅", "Fewer network cycles")],
+      ].map(([value, label]) => <div key={label}><dt>{value}</dt><ReadingText as="dd">{label}</ReadingText></div>)}
+    </dl>
+    <ReadingText className={styles.note}>{t(
+      "ResNet-50 共 72 层，使用固定合成 INT8 权重做 RTL 时序回放。以上结果以 DDR 直读为基线。",
+      "72-layer ResNet-50 RTL timing replay with fixed synthetic INT8 weights. The baseline reads operands directly from DDR."
+    )}</ReadingText>
+
+    <section className={styles.section} aria-labelledby="npu-system">
+      <ReadingText as="h2" id="npu-system">{t("系统架构", "System architecture")}</ReadingText>
+      <ReadingText>{t(
+        "主机把首地址和任务数交给 NPU。调度器读取 64 字节描述符，把卷积、矩阵乘法和全连接任务送到同一组 PE，池化和残差相加由独立引擎处理。选择图中的模块可以查看数据通路和配置。",
+        "The host supplies a base address and a task count. The scheduler fetches 64-byte descriptors. Convolutions, matrix products and fully connected layers share the PE array. Separate engines handle pooling and residual addition. Select a module to inspect its data path."
+      )}</ReadingText>
+      <Architecture locale={locale} />
+      <ReadingText className={styles.caption}>{t(
+        "以卷积为例，DMA 为下一块装入数据时，阵列正在计算当前块。最后一个 K 分块累加完成后，结果经过偏置、重量化和 ReLU，可直接进入池化行缓冲。",
+        "During a convolution, DMA loads the next tile while the array computes the current one. After the last K tile, the result can pass through bias, requantization and ReLU straight into the pooling line buffer."
+      )}</ReadingText>
     </section>
 
-    <section className={styles.section} aria-labelledby="npu-descriptor">
-      <ReadingText as="h2" id="npu-descriptor">{t("编译器输出的任务描述符", "Compiler output and task descriptor format")}</ReadingText>
-      <ReadingText as="p">{t("ONNX 编译器生成 descriptors.bin、DDR 镜像和 manifest.json。每条描述符占 64 字节，由 16 个小端 32 位字组成；64 位地址先存低字。主机从清单取出描述符首地址与数量，启动 NPU。", "The ONNX compiler emits descriptors.bin, a DDR image and manifest.json. Each 64-byte command contains 16 little-endian 32-bit words, with the low word first for 64-bit addresses. The host reads the command base and count from the manifest to launch the NPU.")}</ReadingText>
-      <div className={styles.commandMap} aria-label={t("描述符字布局", "Descriptor word layout")}>
-        {[
-          ["W0", "操作码与标志", "Opcode and flags"], ["W1–3", "任务维度", "Dimensions"],
-          ["W4–9", "A、B、C 基址", "A, B, C bases"], ["W10–12", "算子参数", "Operator fields"],
-          ["W13–14", "参数块基址", "Parameter base"], ["W15", "池化配置", "Pool config"],
-        ].map(([word, cn, en]) => <div key={word}><code>{word}</code><span>{t(cn, en)}</span></div>)}
-      </div>
-      <ReadingText as="p">{t("ResNet-50 编译后共 72 条命令。下表按硬件操作码列出这次运行的任务数，以及各引擎如何解释同一组字段。", "ResNet-50 compiles to 72 commands. The counts below are from that workload and show how each engine interprets the same descriptor words.")}</ReadingText>
-      <table className={styles.opTable}>
-        <thead><tr><th scope="col">{t("操作码 / 任务", "Opcode / task")}</th><th scope="col">{t("条数", "Count")}</th><th scope="col">{t("字段用途", "Field interpretation")}</th></tr></thead>
-        <tbody>{([
-          ["01 · GEMM / FC", 1, "M、N、K 为矩阵维度，W10–12 为 A、B、C 行步长。分类层取 M=1、N=1001、K=2048。", "M, N, K give matrix dimensions. W10–12 hold row strides for A, B and C. The classifier uses M=1, N=1001, K=2048."],
-          ["02 · Conv", 53, "M 为输出位置数，N 为输出通道数，K 为每个点积的长度。W10–12 编码输入形状、卷积核、步长与补边。", "M counts output positions, N counts output channels and K is the dot-product length. W10–12 encode input shape, kernel, stride and padding."],
-          ["03 · MaxPool", 1, "M、N、K 表示输入高、宽、通道数。W10 指定四侧补边，W15 指定窗口和步长。", "M, N, K give input height, width and channels. W10 sets padding on four sides and W15 sets window size and stride."],
-          ["04 · GAP", 1, "沿整幅特征图求平均，每个通道输出一个值。M、N 给出空间范围，K 给出通道数。", "M and N span the spatial plane. Global average pooling writes one mean for each of the K channels."],
-          ["05 · ADD", 16, "A、B 指向残差相加的两路输入，C 指向输出。M 是元素数，N、K 置零。", "A and B point to the two residual inputs and C to the output. M counts elements, with N and K set to zero."],
-        ] as const).map(([op, count, cn, en]) => <tr key={op}><th scope="row">{op}</th><td>{count}</td><td><ReadingText as="p">{t(cn, en)}</ReadingText></td></tr>)}</tbody>
-      </table>
-      <details className={styles.details}><summary>{t("展开实测示例：SmallCNN 第一条卷积的 16 个字", "Inspect the 16 words of the first SmallCNN convolution")}</summary>
-      <table className={styles.descriptor}>
-        <caption>{t("SmallCNN 部署文件 commands.bin 中的第一条卷积任务", "First convolution task in the SmallCNN deployment file commands.bin")}</caption>
-        <thead><tr><th scope="col">{t("字序与十六进制值", "Words and hex values")}</th><th scope="col">{t("硬件解码结果", "Hardware interpretation")}</th></tr></thead>
-        <tbody>{convDescriptor.map(([word, hex, cn, en]) => <tr key={word}>
-          <th scope="row">{word}<code>{hex}</code></th><td><ReadingText as="p">{t(cn, en)}</ReadingText></td>
-        </tr>)}</tbody>
-      </table>
-      </details>
+    <section className={styles.section} aria-labelledby="npu-optimizations">
+      <ReadingText as="h2" id="npu-optimizations">{t("访存与计算优化", "Optimizing memory access and compute")}</ReadingText>
+      <ReadingText>{t(
+        "加入 CBUF 后，AXI 读拍减少了 90.43%，整网周期却只减少了 8.08%。我继续检查各层的周期计数，发现 16 层残差加法就占了七千多万周期。把这些逐字访问改成突发读写后，残差加法只需约 673 万周期。",
+        "CBUF cut AXI read beats by 90.43%, but the network ran in only 8.08% fewer cycles. The per-layer counters showed that 16 residual additions still took over 70 million cycles. Switching from word accesses to bursts brought that down to 6.73 million."
+      )}</ReadingText>
+      <Optimizations locale={locale} />
     </section>
 
     <section className={styles.section} aria-labelledby="npu-performance">
-      <ReadingText as="h2" id="npu-performance">{t("ResNet-50 整网执行周期", "ResNet-50 full-network execution cycles")}</ReadingText>
-      <figure className={styles.chart}>
-        <ol>{runs.map((run, index) => <li key={run.en}>
-          <div className={styles.barLabel}><ReadingText as="p">{t(run.zh, run.en)}</ReadingText><span>{run.cycles.toLocaleString("en-US")} {t("周期", "cycles")}</span></div>
-          <div className={styles.track} aria-hidden="true"><div className={index === 2 ? styles.current : styles.baseline} style={{ width: `${run.cycles / runs[0].cycles * 100}%` }} /></div>
-        </li>)}</ol>
-      </figure>
-      <ReadingText as="p" className={styles.conclusion}>{t("相比启用 Burst 的串行供数基线，当前版本整网周期减少 59.65%，同频加速比为 2.48 倍。", "Compared with the serial-loading baseline with Burst enabled, the current design uses 59.65% fewer cycles, equivalent to a 2.48× speedup at equal clock frequency.")}</ReadingText>
-      <ReadingText as="p" className={styles.note}>{t("测试使用 ONNX 模型权重与合成 INT8 输入，在相同条件下比较整数计算结果和 RTL 执行周期。", "The tests use ONNX model weights and synthetic INT8 inputs to check integer results and compare RTL execution cycles under matched conditions.")}</ReadingText>
+      <ReadingText as="h2" id="npu-performance">{t("不同模型的 RTL 仿真结果", "RTL simulation results by model")}</ReadingText>
+      <ReadingText>{t(
+        "编译器为每一层估算数据搬运和计算时间。有些层直接从 DDR 读取更快，允许这些层绕过 CBUF 后，整网多读了约 1,580 万拍，却少用了约 2,518 万个周期。",
+        "The compiler estimates transfer and compute time per layer. For some layers, reading DDR directly is faster. Allowing those layers to bypass CBUF added 15.8 million read beats but saved 25.2 million cycles across ResNet-50."
+      )}</ReadingText>
+      <Performance locale={locale} />
+    </section>
+
+    <section className={styles.section} aria-labelledby="npu-validation">
+      <ReadingText as="h2" id="npu-validation">{t("验证方法与测试条件", "Verification and test conditions")}</ReadingText>
+      <ReadingText>{t(
+        "我用 Verilator 运行 SystemVerilog RTL，逐层比对硬件输出和 Python 整数参考模型的结果，再核对完整的 DDR 快照。性能计数器分别记录执行周期和 AXI 读写拍数。ResNet-50 回放中，DDR 读首拍延迟为 20 周期，写响应无额外延迟。",
+        "I run the SystemVerilog RTL in Verilator, compare each layer with a Python integer reference and check the full DDR snapshot. Performance counters capture execution cycles and AXI read and write beats. For ResNet-50 replay, the first DDR read beat takes 20 cycles and the write response has no extra delay."
+      )}</ReadingText>
     </section>
 
     <div className={styles.records}>
       <details className={styles.details}>
-        <summary>{t("技术细节与验证记录", "Technical details and validation")}</summary>
+        <summary>{t("编译器输出的任务描述符", "Compiler output and task descriptors")}</summary>
         <div className={styles.detailBody}>
-          <ReadingText as="h3">{t("性能指标与对照条件", "Metrics and comparison setup")}</ReadingText>
-          <ul>{[
-            ["双缓冲及预取调度：相对串行供数基线，周期减少 21.82%。", "Double buffering and prefetch scheduling reduce cycles by 21.82% relative to the serial-loading baseline."],
-            ["后续组合优化：在双缓冲基础上再减少 48.40%。", "Subsequent optimizations together reduce cycles by a further 48.40% relative to the double-buffered design."],
-            ["整网有效吞吐率为 8.0683 MAC/周期，有效利用率为 50.43%；统计包含数据搬运与辅助算子开销。", "Effective throughput is 8.0683 MAC/cycle, with 50.43% utilization over the full run, including data transfers and auxiliary operators."],
-            ["DDR 读取量：2,093,158,512 → 1,278,406,224 字节，减少 38.92%。", "DDR reads fall from 2,093,158,512 to 1,278,406,224 bytes, a 38.92% reduction."],
-          ].map(([cn, en]) => <ReadingText as="li" key={en}>{t(cn, en)}</ReadingText>)}</ul>
+          <ReadingText as="p">{t("ONNX 编译器生成 descriptors.bin、DDR 镜像和 manifest.json。每条描述符占 64 字节，由 16 个小端 32 位字组成；64 位地址先存低字。主机从清单取出描述符首地址与数量，启动 NPU。", "The ONNX compiler emits descriptors.bin, a DDR image and manifest.json. Each 64-byte command contains 16 little-endian 32-bit words, with the low word first for 64-bit addresses. The host reads the command base and count from the manifest to launch the NPU.")}</ReadingText>
+          <div className={styles.commandMap} aria-label={t("描述符字布局", "Descriptor word layout")}>
+            {[
+              ["W0", "操作码与标志", "Opcode and flags"], ["W1–3", "任务维度", "Dimensions"],
+              ["W4–9", "A、B、C 基址", "A, B, C bases"], ["W10–12", "算子参数", "Operator fields"],
+              ["W13–14", "参数块基址", "Parameter base"], ["W15", "池化配置", "Pool config"],
+            ].map(([word, cn, en]) => <div key={word}><code>{word}</code><span>{t(cn, en)}</span></div>)}
+          </div>
+          <ReadingText as="p">{t("ResNet-50 编译后共 72 条命令。下表按硬件操作码列出这次运行的任务数，以及各引擎如何解释同一组字段。", "ResNet-50 compiles to 72 commands. The counts below are from that workload and show how each engine interprets the same descriptor words.")}</ReadingText>
+          <table className={styles.opTable}>
+            <thead><tr><th scope="col">{t("操作码 / 任务", "Opcode / task")}</th><th scope="col">{t("条数", "Count")}</th><th scope="col">{t("字段用途", "Field interpretation")}</th></tr></thead>
+            <tbody>{([
+              ["01 · GEMM / FC", 1, "M、N、K 为矩阵维度，W10–12 为 A、B、C 行步长。分类层取 M=1、N=1001、K=2048。", "M, N, K give matrix dimensions. W10–12 hold row strides for A, B and C. The classifier uses M=1, N=1001, K=2048."],
+              ["02 · Conv", 53, "M 为输出位置数，N 为输出通道数，K 为每个点积的长度。W10–12 编码输入形状、卷积核、步长与补边。", "M counts output positions, N counts output channels and K is the dot-product length. W10–12 encode input shape, kernel, stride and padding."],
+              ["03 · MaxPool", 1, "M、N、K 表示输入高、宽、通道数。W10 指定四侧补边，W15 指定窗口和步长。", "M, N, K give input height, width and channels. W10 sets padding on four sides and W15 sets window size and stride."],
+              ["04 · GAP", 1, "沿整幅特征图求平均，每个通道输出一个值。M、N 给出空间范围，K 给出通道数。", "M and N span the spatial plane. Global average pooling writes one mean for each of the K channels."],
+              ["05 · ADD", 16, "A、B 指向残差相加的两路输入，C 指向输出。M 是元素数，N、K 置零。", "A and B point to the two residual inputs and C to the output. M counts elements, with N and K set to zero."],
+            ] as const).map(([op, count, cn, en]) => <tr key={op}><th scope="row">{op}</th><td>{count}</td><td><ReadingText as="p">{t(cn, en)}</ReadingText></td></tr>)}</tbody>
+          </table>
+          <details className={styles.details}><summary>{t("展开实测示例：SmallCNN 第一条卷积的 16 个字", "Inspect the 16 words of the first SmallCNN convolution")}</summary>
+          <table className={styles.descriptor}>
+            <caption>{t("SmallCNN 部署文件 commands.bin 中的第一条卷积任务", "First convolution task in the SmallCNN deployment file commands.bin")}</caption>
+            <thead><tr><th scope="col">{t("字序与十六进制值", "Words and hex values")}</th><th scope="col">{t("硬件解码结果", "Hardware interpretation")}</th></tr></thead>
+            <tbody>{convDescriptor.map(([word, hex, cn, en]) => <tr key={word}>
+              <th scope="row">{word}<code>{hex}</code></th><td><ReadingText as="p">{t(cn, en)}</ReadingText></td>
+            </tr>)}</tbody>
+          </table>
+          </details>
+        </div>
+      </details>
+      <details className={styles.details}>
+        <summary>{t("早期版本的验证与调试记录", "Earlier verification and debugging records")}</summary>
+        <div className={styles.detailBody}>
+          <ReadingText as="h3">{t("串行供数与双缓冲对照", "Serial loading and double buffering")}</ReadingText>
+          <ReadingText>{t(
+            "这组独立实验使用 ONNX 模型权重和合成 INT8 输入。启用 Burst 后，串行供数、双缓冲和后续 DDR 直读版本分别用了 1,212,904,532、948,269,129 和 489,351,345 个周期。第三版相对串行供数加速 2.48 倍。",
+            "This separate experiment used ONNX model weights and synthetic INT8 inputs with Burst enabled. Serial loading, double buffering and a later direct-DDR implementation took 1,212,904,532, 948,269,129 and 489,351,345 cycles respectively. The third version was 2.48× faster than serial loading."
+          )}</ReadingText>
           <ReadingText as="h3">{t("完整网络数值验证", "Full-network numerical validation")}</ReadingText>
           <ul>{[
             ["输入为 224×224×3；72 条任务包括 53 Conv、16 Add、1 MaxPool、1 GAP、1 FC。", "The input is 224×224×3. The 72 tasks comprise 53 Conv, 16 Add, one MaxPool, one GAP and one FC."],
@@ -127,13 +141,12 @@ export default function Overview({ locale }: { locale: Locale }) {
             ["三组均启用 Burst，共用模型、输入、量化参数与 DDR 时序。外部读 64 bit、写 32 bit；读 Burst 首拍等待 20 周期。", "All three runs enable Burst and share the model, input, quantization parameters and DDR timing: 64-bit reads, 32-bit writes and a 20-cycle first-beat read delay."],
             ["串行与双缓冲基线由历史代码重建，并补入对照测试所需的功能。", "The serial and double-buffered baselines were reconstructed from historical code with the functional backports needed for this comparison."],
           ].map(([cn, en]) => <ReadingText as="li" key={en}>{t(cn, en)}</ReadingText>)}</ul>
-          <ReadingText as="h3">{t("当前计算与存储路径", "Current compute and memory paths")}</ReadingText>
-          <ReadingText as="p">{t("当前版保留原生 64 位操作数读取、A/B 双 Bank、输出驻留累加、跨 K 输入复用与部分和槽，并已删除卷积读取缓存。硬件支持局部卷积与池化融合；本次 ResNet-50 的 72 条任务仍逐条执行，通过 DDR 交接。", "The current design retains native 64-bit operand reads, A/B double banks, output-stationary accumulation, cross-K input reuse and partial-sum slots. The convolution read cache has been removed. The hardware supports local convolution/pooling fusion; this ResNet-50 workload executes its 72 tasks separately, exchanging data through DDR.")}</ReadingText>
+          <a className="card-link" href="/projects/npu-system-architecture.png" target="_blank" rel="noreferrer">{t("查看早期系统架构图 ↗", "View earlier system diagram ↗")}</a>
           <details className={styles.nested}>
             <summary>{t("旧版计算与存储图", "Earlier compute and memory diagram")}</summary>
-            <ReadingText as="p">{t("下图记录精简前的存储结构，其中 2 KiB 卷积读取缓存已从当前版移除。SRAM 深度、位宽与部分和路径按图示旧版记录保留。", "This diagram records the design before cleanup, including the 2 KiB convolution read cache removed from the current implementation. SRAM depths, widths and partial-sum paths are retained here as an earlier architecture record.")}</ReadingText>
+            <ReadingText as="p">{t("下图记录精简前的存储结构，其中的 2 KiB 读取缓存早于本次的 64 KiB CBUF 设计。SRAM 深度、位宽与部分和路径按图示旧版记录保留。", "This diagram records the design before cleanup, including the 2 KiB read cache that preceded the 64 KiB CBUF. SRAM depths, widths and partial-sum paths are retained here as an earlier architecture record.")}</ReadingText>
             <figure className={styles.diagram}>
-              <a href="/projects/npu-compute-memory.png" target="_blank" rel="noreferrer" aria-label={t("查看旧版计算与存储原图（新窗口）", "Open the earlier compute and memory diagram in a new tab")}><Image src="/projects/npu-compute-memory.png" alt={t("旧版计算与存储图，包含当前版已删除的卷积读取缓存", "Earlier compute and memory diagram including the convolution read cache removed from the current design")} width={1492} height={2030} sizes="(max-width: 800px) 100vw, 720px" /></a>
+              <a href="/projects/npu-compute-memory.png" target="_blank" rel="noreferrer" aria-label={t("查看旧版计算与存储原图（新窗口）", "Open the earlier compute and memory diagram in a new tab")}><Image src="/projects/npu-compute-memory.png" alt={t("旧版计算与存储图，包含早期的 2 KiB 卷积读取缓存", "Earlier compute and memory diagram including the convolution read cache removed from the current design")} width={1492} height={2030} sizes="(max-width: 800px) 100vw, 720px" /></a>
               <ReadingText as="figcaption">{t("旧版架构记录 · 点击查看原图。", "Earlier architecture record · Select for full detail.")}</ReadingText>
             </figure>
           </details>

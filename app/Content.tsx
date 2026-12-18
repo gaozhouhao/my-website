@@ -76,8 +76,21 @@ export function HomePage({ locale }: { locale: Locale }) {
           <div className="showcase-copy"><ReadingText as="p" className="eyebrow">{locale === "zh" ? "数字 IC · RTL · SoC" : "Digital IC · RTL · SoC"}</ReadingText><ReadingText as="h3">{zh ? "五级流水线 RISC-V 处理器与 SoC" : "Five-Stage RISC-V CPU / SoC"}</ReadingText><ReadingText as="p">{zh ? "从单周期 RTL 到五级流水线，我为 RV32E 处理器加入数据前递、指令缓存和分支预测，并完成 ysyxSoC 集成与差分验证。" : "I took an RV32E core from single-cycle RTL to a five-stage pipeline with forwarding, an instruction cache and branch prediction. I integrated the core into ysyxSoC and verified it against NEMU."}</ReadingText><div className="project-facts"><span>{zh ? "五级流水线" : "Five-stage pipeline"}</span><span>{zh ? "2-bit 分支预测" : "2-bit branch prediction"}</span></div><Link className="card-link" href={href("/projects/riscv-cpu")}>{t.view} →</Link></div>
         </article>
         <article className="showcase-card showcase-wide">
-          <Link href={href("/projects/int8-systolic-npu")} className="showcase-media"><Image src="/projects/npu-array.svg" alt={zh ? "4×4 脉动阵列，输入和权重从相邻两侧进入 16 个乘加单元" : "Two INT8 streams enter a 4×4 systolic array of multiply-accumulate units from adjacent sides"} width={1000} height={800} unoptimized /></Link>
-          <div className="showcase-copy"><ReadingText as="p" className="eyebrow">{zh ? "数字 IC · NPU 架构 · RTL" : "Digital IC · NPU Architecture · RTL"}</ReadingText><ReadingText as="h3">{zh ? "INT8 NPU 与 ResNet-50 推理加速" : "INT8 NPU for ResNet-50 Inference"}</ReadingText><ReadingText as="p">{zh ? "独立设计与实现 4×4 脉动阵列及 TFLite/ONNX 编译工具。ResNet-50 的 72 条硬件任务全部通过 RTL 数值校验。" : "Independently designed and implemented a 4×4 INT8 array and TFLite/ONNX compiler. All 72 ResNet-50 hardware tasks pass numerical checks in RTL simulation."}</ReadingText><div className="project-facts"><span>{zh ? "整网执行周期减少 59.65%" : "ResNet-50 cycles −59.65%"}</span><span>{zh ? "同频加速比 2.48× · 相比启用 Burst 的串行供数基线" : "2.48× at equal clock · vs. Burst serial baseline"}</span></div><Link className="card-link" href={href("/projects/int8-systolic-npu")}>{t.view} →</Link></div>
+          <Link href={href("/projects/int8-systolic-npu")} className="showcase-media">
+            <Image src="/projects/npu-systolic-flow.svg" alt={zh ? "4×4 脉动阵列，A 沿行传递，B 沿列传递，各单元累加对应的输出元素" : "A moves along rows and B down columns. Each of the 16 cells accumulates one output."} width={1000} height={800} unoptimized />
+          </Link>
+          <div className="showcase-copy">
+            <ReadingText className="eyebrow">{zh ? "数字 IC · NPU 架构 · RTL" : "Digital IC · NPU Architecture · RTL"}</ReadingText>
+            <ReadingText as="h3">{zh ? "INT8 NPU 与软硬件协同优化" : "INT8 NPU and Compiler Co-design"}</ReadingText>
+            <ReadingText>{zh
+              ? "我设计了 4×4 脉动阵列和配套的 TFLite/ONNX 编译工具。保持 16 个 PE 不变，通过片上数据复用、突发读写和逐层调度，ResNet-50 在 RTL 回放中少用了 1.47 亿个周期。"
+              : "I designed a 4×4 systolic array and a TFLite/ONNX compiler. With the same 16 PEs, on-chip reuse, burst transfers and per-layer scheduling saved 147 million cycles in ResNet-50 RTL replay."}</ReadingText>
+            <div className="project-facts">
+              <span>{zh ? "相比 DDR 直读加速 1.43×" : "1.43× vs. direct DDR reads"}</span>
+              <span>{zh ? "有效 PE 利用率 72.16%" : "72.16% effective PE utilization"}</span>
+            </div>
+            <Link className="card-link" href={href("/projects/int8-systolic-npu")}>{t.view} →</Link>
+          </div>
         </article>
         <article className="showcase-card">
           <Link href={href("/projects/class-ab-amplifier")} className="showcase-media"><Image src="/projects/opamp-layout.webp" alt={locale === "zh" ? "Class AB 音频放大器全定制版图" : "Class-AB amplifier full-custom layout"} width={937} height={759} sizes="(max-width: 800px) 100vw, 45vw" /></Link>

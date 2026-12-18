@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="800" viewBox="0 0 1000 800" role="img" aria-labelledby="title desc">
+  <title id="title">4 × 4 · INT8 systolic array</title>
+  <desc id="desc">A flows across each row and B down each column. Each cell accumulates one output in INT32. The shaded diagonal marks a single wavefront.</desc>
+  <defs>
+    <marker id="down" orient="auto" markerWidth="6" markerHeight="6" refX="5" refY="3"><path d="M0 0 6 3 0 6Z" fill="#705c8c"/></marker>
+    <marker id="right" orient="auto" markerWidth="6" markerHeight="6" refX="5" refY="3"><path d="M0 0 6 3 0 6Z" fill="#23665f"/></marker>
+    <g id="mac" stroke="currentColor" stroke-width="3" fill="none" transform="translate(0 -28)">
+      <circle cx="-26" r="17"/><circle cx="26" r="17"/>
+      <path d="M-33 -7l14 14m0 -14 -14 14M17 0h18m-9 -9V9M-9 0H9"/>
+    </g>
+    <g id="pe"><rect x="-72" y="-64" width="144" height="128" fill="#fbf9f4" stroke="#958d9d" stroke-width="2.5"/><use href="#mac"/></g>
+    <g id="wave"><rect x="-72" y="-64" width="144" height="128" fill="#65517c" stroke="#65517c" stroke-width="2.5"/><use href="#mac"/></g>
+  </defs>
+  <g text-anchor="middle" font-family="Georgia, Times New Roman, serif" font-style="italic" font-size="40" stroke-width="3.5">
+    <g transform="translate(290 0)" fill="#705c8c">
+      <text y="42">B<tspan dy="10" font-size="26">k0</tspan></text>
+      <path d="M0 72V132" stroke="currentColor" marker-end="url(#down)" color="#705c8c"/>
+    </g>
+    <g transform="translate(0 202)" fill="#23665f">
+      <text x="52" y="10">A<tspan dy="10" font-size="26">0k</tspan></text>
+      <path d="M110 0H211" stroke="#23665f" marker-end="url(#right)"/>
+    </g>
+    <g transform="translate(492 0)" fill="#705c8c">
+      <text y="42">B<tspan dy="10" font-size="26">k1</tspan></text>
+      <path d="M0 72V132" stroke="currentColor" marker-end="url(#down)" color="#705c8c"/>
+    </g>
+    <g transform="translate(0 376)" fill="#23665f">
+      <text x="52" y="10">A<tspan dy="10" font-size="26">1k</tspan></text>
+      <path d="M110 0H211" stroke="#23665f" marker-end="url(#right)"/>
+    </g>
+    <g transform="translate(694 0)" fill="#705c8c">
+      <text y="42">B<tspan dy="10" font-size="26">k2</tspan></text>
+      <path d="M0 72V132" stroke="currentColor" marker-end="url(#down)" color="#705c8c"/>
+    </g>
+    <g transform="translate(0 550)" fill="#23665f">
+      <text x="52" y="10">A<tspan dy="10" font-size="26">2k</tspan></text>
+      <path d="M110 0H211" stroke="#23665f" marker-end="url(#right)"/>
+    </g>
+    <g transform="translate(896 0)" fill="#705c8c">
+      <text y="42">B<tspan dy="10" font-size="26">k3</tspan></text>
+      <path d="M0 72V132" stroke="currentColor" marker-end="url(#down)" color="#705c8c"/>
+    </g>
+    <g transform="translate(0 724)" fill="#23665f">
+      <text x="52" y="10">A<tspan dy="10" font-size="26">3k</tspan></text>
+      <path d="M110 0H211" stroke="#23665f" marker-end="url(#right)"/>
+    </g>
+    <g transform="translate(290 202)" color="#393343">
+      <path d="M0 64V104" stroke="#705c8c" marker-end="url(#down)"/>
+      <path d="M72 0H124" stroke="#23665f" marker-end="url(#right)"/>
+      <use href="#pe"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">00</tspan></text>
+    </g>
+    <g transform="translate(492 202)" color="#393343">
+      <path d="M0 64V104" stroke="#705c8c" marker-end="url(#down)"/>
+      <path d="M72 0H124" stroke="#23665f" marker-end="url(#right)"/>
+      <use href="#pe"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">01</tspan></text>
+    </g>
+    <g transform="translate(694 202)" color="#393343">
+      <path d="M0 64V104" stroke="#705c8c" marker-end="url(#down)"/>
+      <path d="M72 0H124" stroke="#23665f" marker-end="url(#right)"/>
+      <use href="#pe"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">02</tspan></text>
+    </g>
+    <g transform="translate(896 202)" color="#fffdf9">
+      <path d="M0 64V104" stroke="#705c8c" marker-end="url(#down)"/>
+      <use href="#wave"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">03</tspan></text>
+    </g>
+    <g transform="translate(290 376)" color="#393343">
+      <path d="M0 64V104" stroke="#705c8c" marker-end="url(#down)"/>
+      <path d="M72 0H124" stroke="#23665f" marker-end="url(#right)"/>
+      <use href="#pe"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">10</tspan></text>
+    </g>
+    <g transform="translate(492 376)" color="#393343">
+      <path d="M0 64V104" stroke="#705c8c" marker-end="url(#down)"/>
+      <path d="M72 0H124" stroke="#23665f" marker-end="url(#right)"/>
+      <use href="#pe"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">11</tspan></text>
+    </g>
+    <g transform="translate(694 376)" color="#fffdf9">
+      <path d="M0 64V104" stroke="#705c8c" marker-end="url(#down)"/>
+      <path d="M72 0H124" stroke="#23665f" marker-end="url(#right)"/>
+      <use href="#wave"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">12</tspan></text>
+    </g>
+    <g transform="translate(896 376)" color="#393343">
+      <path d="M0 64V104" stroke="#705c8c" marker-end="url(#down)"/>
+      <use href="#pe"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">13</tspan></text>
+    </g>
+    <g transform="translate(290 550)" color="#393343">
+      <path d="M0 64V104" stroke="#705c8c" marker-end="url(#down)"/>
+      <path d="M72 0H124" stroke="#23665f" marker-end="url(#right)"/>
+      <use href="#pe"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">20</tspan></text>
+    </g>
+    <g transform="translate(492 550)" color="#fffdf9">
+      <path d="M0 64V104" stroke="#705c8c" marker-end="url(#down)"/>
+      <path d="M72 0H124" stroke="#23665f" marker-end="url(#right)"/>
+      <use href="#wave"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">21</tspan></text>
+    </g>
+    <g transform="translate(694 550)" color="#393343">
+      <path d="M0 64V104" stroke="#705c8c" marker-end="url(#down)"/>
+      <path d="M72 0H124" stroke="#23665f" marker-end="url(#right)"/>
+      <use href="#pe"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">22</tspan></text>
+    </g>
+    <g transform="translate(896 550)" color="#393343">
+      <path d="M0 64V104" stroke="#705c8c" marker-end="url(#down)"/>
+      <use href="#pe"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">23</tspan></text>
+    </g>
+    <g transform="translate(290 724)" color="#fffdf9">
+      <path d="M72 0H124" stroke="#23665f" marker-end="url(#right)"/>
+      <use href="#wave"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">30</tspan></text>
+    </g>
+    <g transform="translate(492 724)" color="#393343">
+      <path d="M72 0H124" stroke="#23665f" marker-end="url(#right)"/>
+      <use href="#pe"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">31</tspan></text>
+    </g>
+    <g transform="translate(694 724)" color="#393343">
+      <path d="M72 0H124" stroke="#23665f" marker-end="url(#right)"/>
+      <use href="#pe"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">32</tspan></text>
+    </g>
+    <g transform="translate(896 724)" color="#393343">
+      <use href="#pe"/>
+      <text y="32" fill="currentColor">C<tspan dy="10" font-size="26">33</tspan></text>
+    </g>
+  </g>
+</svg>
