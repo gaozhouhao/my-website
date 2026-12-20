@@ -71,7 +71,7 @@
 }
 .analysis { padding-left: 1.7rem; border-left: 1px solid var(--line); }
 .analysis h3 { font: 600 1.02rem/1.65 Arial, "Microsoft YaHei", sans-serif; margin: 0; }
-.analysis p, .layers p { color: #504d4a; margin: .8rem 0 0; line-height: 1.9; }
+.analysis p { color: #504d4a; margin: .8rem 0 0; line-height: 1.9; }
 
 .performance table {
   width: 100%;
@@ -88,7 +88,7 @@
 .analysis :is(th, td) { padding: .6rem 0; }
 .analysis tbody th { font-family: Consolas, monospace; color: var(--accent); }
 
-.data, .layerTable {
+.data {
   overflow-x: auto;
   scrollbar-color: #c6bccc #eee8e0;
   scrollbar-width: thin;
@@ -102,25 +102,6 @@
 .data thead th { background: #ece7f1; }
 .data tbody tr:last-child > * { color: var(--accent-strong); font-weight: 600; }
 .data tbody tr:hover > * { background: var(--surface); }
-
-.layers { margin-top: .7rem; color: #504d4a; }
-.layers summary { color: var(--accent-strong); cursor: pointer; width: fit-content; padding: .7rem 0; }
-.layers input { width: 100%; margin-top: .8rem; font-size: .875rem; }
-.layers input::file-selector-button {
-  cursor: pointer;
-  color: var(--accent-strong);
-  padding: .45rem .8rem;
-  margin-right: .75rem;
-  border: 1px solid var(--line);
-  background: var(--surface);
-}
-.layers p[role="alert"] { color: #942e28; }
-.layerTable { margin-top: .75rem; max-height: 360px; overflow: auto; }
-.layerTable thead { position: sticky; top: 0; background: #ece7f1; }
-.layerTable :is(th, td) { padding: .5rem .8rem; }
-.layerTable meter { margin-right: .75rem; width: clamp(60px, 13vw, 170px); }
-.layerTable meter::-webkit-meter-optimum-value { background: var(--accent); }
-.layerTable meter::-moz-meter-bar { background: var(--accent); }
 
 @media (max-width: 910px) {
   .comparison { grid-template-columns: minmax(0, 1fr); gap: 1.4rem; }

@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Locale } from "@/lib/i18n";
 import ReadingText from "@/components/ReadingText";
-import LayerAnalysis from "./LayerAnalysis";
 import models from "./performance.json";
 import styles from "./Performance.module.css";
 
@@ -229,7 +228,6 @@ export default function Performance({ locale }: { locale: Locale }) {
         </div>
         <StageTable t={t} model={model} stages={model.stages} />
       </div>
-      <LayerAnalysis locale={locale} />
     </div>
   );
 }
