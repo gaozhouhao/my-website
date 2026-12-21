@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="452" viewBox="0 0 960 452" role="img" aria-labelledby="title desc">
+  <title id="title">LM2596 fixed 5 V buck converter</title>
+  <desc id="desc">The battery supplies 7.4 V to pin 1. Pin 2 drives the inductor, with the Schottky diode cathode at the switch node. Feedback pin 4 senses the 5 V rail. Pins 3 and 5 are grounded.</desc>
+  <rect width="960" height="452" fill="white"/>
+  <g stroke="#25344b" stroke-width="4" fill="none" stroke-linejoin="round">
+    <!-- Input and output bypass capacitors, each in parallel with a polarized capacitor. -->
+    <path d="M45 142H253M72 142V242M72 260V370M45 242H99M45 260H99"/>
+    <path d="M166 142V242M139 242H193M139 266Q166 250 193 266M166 258V370"/>
+    <path d="M816 157V242M789 242H843M789 266Q816 250 843 266M816 258V370"/>
+    <path d="M896 157V242M896 260V370M869 242H923M869 260H923"/>
+    <!-- Pin 2, catch diode, inductor and output. -->
+    <path d="M555 157H657a16 16 0 0 1 32 0a16 16 0 0 1 32 0a16 16 0 0 1 32 0a16 16 0 0 1 32 0H918"/>
+    <path d="M626 157V237M597 249V237H655V225M626 285V370"/>
+    <path d="M626 237l-25 48h50Z" fill="#25344b"/>
+    <!-- Pin 4 senses the output after the inductor. -->
+    <path d="M555 77H816V157" stroke="#705c8c"/>
+    <path d="M344 302V370M481 302V370M72 370H896M481 370V398M447 398H515M459 410H503M470 422H492"/>
+    <rect x="253" y="38" width="302" height="264" fill="#f7f6fa"/>
+    <path d="M124 209h24m-12-12v24M774 209h24m-12-12v24" stroke="#984a30"/>
+    <circle cx="42" cy="142" r="7" fill="white"/>
+    <circle cx="920" cy="157" r="7" fill="white"/>
+  </g>
+  <g fill="#25344b">
+    <circle cx="72" cy="142" r="7"/><circle cx="166" cy="142" r="7"/>
+    <circle cx="626" cy="157" r="7"/><circle cx="816" cy="157" r="7"/><circle cx="896" cy="157" r="7"/>
+    <circle cx="166" cy="370" r="7"/><circle cx="344" cy="370" r="7"/><circle cx="481" cy="370" r="7"/>
+    <circle cx="626" cy="370" r="7"/><circle cx="816" cy="370" r="7"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle" fill="#162b3d" font-size="34">
+    <text x="110" y="104">7.4 V</text><text x="891" y="121">5 V</text>
+    <text x="404" y="212" font-size="36" font-weight="600">LM2596</text>
+    <text x="310" y="151">VIN</text><text x="504" y="87" fill="#4f3e6c">FB</text>
+    <text x="505" y="167">SW</text><text x="344" y="278" font-size="31">ON/OFF</text><text x="481" y="278" font-size="31">GND</text>
+    <g font-size="30" fill="#4f3e6c">
+      <text x="226" y="127">1</text><text x="582" y="62">4</text><text x="582" y="142">2</text>
+      <text x="319" y="348">5</text><text x="456" y="348">3</text>
+    </g>
+  </g>
+</svg>

@@ -7,7 +7,7 @@ export const site = {
   title: "Gao Zhouhao | IC Design Portfolio",
   description:
     "IC design portfolio of Gao Zhouhao, a 2027 M.Sc. candidate focused on digital IC, RTL, and SoC design, with projects in analog circuits and embedded hardware.",
-  url: "https://gaozhouhao.com",
+  url: "https://www.gaozhouhao.com",
   email: "ZhouhaoG.ICD2526@tum-asia.edu.sg",
   github: "https://github.com/gaozhouhao",
 } as const;

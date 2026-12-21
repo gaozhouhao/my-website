@@ -1,8 +1,8 @@
 [
   {
     "name": "ResNet-50",
-    "setup": "72 层，固定合成 INT8 权重",
-    "setupEn": "72 layers, fixed synthetic INT8 weights",
+    "setup": "72 条硬件命令，固定合成 INT8 权重",
+    "setupEn": "72 hardware commands, fixed synthetic INT8 weights",
     "stages": [
       { "name": "DDR 直读基线", "nameEn": "Direct DDR", "cycles": 489351345, "utilization": 50.43, "reads": 159800778, "writes": 4209275 },
       { "name": "CBUF", "nameEn": "CBUF", "cycles": 449788208, "utilization": 54.86, "reads": 15285054, "writes": 4209275 },

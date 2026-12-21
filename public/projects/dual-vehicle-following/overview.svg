@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" role="img" aria-labelledby="title desc">
+  <title id="title">Dual-vehicle following with a 20 cm target gap</title>
+  <desc id="desc">Two four-wheel vehicles follow a marked track. The rear vehicle measures the distance to the leader using ultrasonic sensors.</desc>
+  <defs>
+    <g id="wheel">
+      <rect x="-43" y="-24" width="86" height="48" rx="9" fill="#343039"/>
+      <path d="M-32-20V20M-19-20V20M-6-20V20M7-20V20M20-20V20M33-20V20" stroke="#6f6877" stroke-width="4"/>
+    </g>
+    <g id="drive">
+      <path d="M66-98V98M235-98V98" stroke="#3b3941" stroke-width="14"/>
+      <use href="#wheel" x="66" y="-110"/><use href="#wheel" x="235" y="-110"/>
+      <use href="#wheel" x="66" y="110"/><use href="#wheel" x="235" y="110"/>
+    </g>
+    <g id="board">
+      <path d="M0-54L23-76H253L282-50V50L253 76H23L0 54Z" fill="#fbfaf6" stroke="currentColor" stroke-width="5"/>
+      <rect x="20" y="-57" width="187" height="114" rx="4" fill="currentColor"/>
+      <g fill="none" stroke="#fbfaf6" stroke-width="3">
+        <path d="M20-33H57L79-11H96M20-17H54L77 6H96M20 33H62L80 16H96M128-16H148L167-35H207M128 0H155L176 21H207M128 16H150L171 37H207" opacity=".62"/>
+        <path d="M101-29V29M112-29V29M123-29V29M83-11H141M83 0H141M83 11H141" stroke-width="5"/>
+        <rect x="90" y="-22" width="44" height="44" fill="#33313d"/>
+      </g>
+      <g fill="#e3b474">
+        <circle cx="34" cy="-44" r="5"/><circle cx="34" cy="44" r="5"/>
+        <circle cx="193" cy="-44" r="5"/><circle cx="193" cy="44" r="5"/>
+      </g>
+      <path d="M226-47V47" stroke="currentColor" stroke-width="9"/>
+      <g stroke="#343039" stroke-width="4">
+        <path d="M238-48H283V-11H238ZM238 11H283V48H238Z" fill="#e7e4de"/>
+        <path d="M276-49V-10M276 10V49" stroke-width="7"/>
+        <path d="M283 0H303M304-52V52" stroke="currentColor" stroke-width="10"/>
+      </g>
+      <path d="M304-38V-27M304-5V5M304 27V38" stroke="#fbfaf6" stroke-width="4"/>
+    </g>
+  </defs>
+  <path d="M0 332H960" stroke="#524e55" stroke-width="12"/>
+  <g transform="translate(36 332)" color="#66517f">
+    <use href="#drive"/><use href="#board"/>
+  </g>
+  <g transform="translate(618 332)" color="#316960">
+    <use href="#drive"/><use href="#board"/>
+  </g>
+  <g stroke="#66517f" fill="none">
+    <path d="M345 90V253M615 90V253M345 125H615" stroke-width="3"/>
+    <path d="M345 125l26-10v20Zm270 0-26-10v20Z" fill="#66517f" stroke="none"/>
+    <path d="M383 297Q402 332 383 367M412 278Q442 332 412 386M442 259Q482 332 442 405" stroke-width="7" stroke-linecap="round"/>
+  </g>
+  <text x="480" y="91" text-anchor="middle" fill="#4f3e6c" font-family="Georgia, 'Times New Roman', serif" font-size="54">20 cm</text>
+  <path d="M54 529H325M636 529H907" stroke="#726b75" stroke-width="4"/>
+  <path d="M325 529l-27-11v22ZM907 529l-27-11v22Z" fill="#726b75"/>
+</svg>

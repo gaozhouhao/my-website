@@ -2,6 +2,7 @@ import ReadingText from "../components/ReadingText";
 import CompetitionVideo from "../components/CompetitionVideo";
 import Image from "next/image";
 import Link from "next/link";
+import { cpuLayoutCaption, paperSources } from "../lib/content";
 import type { Locale } from "../lib/i18n";
 import { localizedPath } from "../lib/i18n";
 import { pageMetadata, site } from "../lib/site";
@@ -19,7 +20,7 @@ const copy = {
     view: "项目详情",
     experience: "实习经历",
     ongoing: "进行中",
-    experienceText: "参与 TSMC 22 nm 能量收集芯片的规格制定与系统架构规划。已完成启动电路原理图设计与 PVT 仿真，实现 0.1 V 供电启动。",
+    experienceText: "参与 TSMC 22 nm 能量收集芯片的规格制定与系统架构规划。我完成了启动电路设计与 PVT 仿真，并在原理图仿真中验证了 0.1 V 供电启动。",
     more: "更多项目",
     publications: "论文与专利",
     awards: "奖项荣誉",
@@ -38,7 +39,7 @@ const copy = {
     view: "Project details",
     experience: "Experience",
     ongoing: "Ongoing",
-    experienceText: "Contributing to specifications and system architecture for a TSMC 22 nm energy-harvesting chip. Completed the startup-circuit schematic and PVT simulations, achieving startup from a 0.1 V supply.",
+    experienceText: "Contributing to specifications and system architecture for a TSMC 22 nm energy-harvesting chip. I designed the startup circuit and ran PVT simulations. Schematic simulations showed startup at 0.1 V.",
     more: "More Projects",
     publications: "Publications & Patent",
     awards: "Awards",
@@ -72,8 +73,13 @@ export function HomePage({ locale }: { locale: Locale }) {
       <div className="section-bar"><ReadingText as="h2" className="home-heading">{t.selected}</ReadingText><ReadingText as="p">{t.selectedIntro}</ReadingText></div>
       <div className="showcase-grid">
         <article className="showcase-card showcase-wide">
-          <Link href={href("/projects/riscv-cpu")} className="showcase-media"><Image src="/projects/riscv32-layout.png" alt={locale === "zh" ? "RV32E RISC-V 处理器版图" : "RV32E RISC-V processor layout"} width={765} height={762} sizes="(max-width: 800px) 100vw, 55vw" priority /></Link>
-          <div className="showcase-copy"><ReadingText as="p" className="eyebrow">{locale === "zh" ? "数字 IC · RTL · SoC" : "Digital IC · RTL · SoC"}</ReadingText><ReadingText as="h3">{zh ? "五级流水线 RISC-V 处理器与 SoC" : "Five-Stage RISC-V CPU / SoC"}</ReadingText><ReadingText as="p">{zh ? "从单周期 RTL 到五级流水线，我为 RV32E 处理器加入数据前递、指令缓存和分支预测，并完成 ysyxSoC 集成与差分验证。" : "I took an RV32E core from single-cycle RTL to a five-stage pipeline with forwarding, an instruction cache and branch prediction. I integrated the core into ysyxSoC and verified it against NEMU."}</ReadingText><div className="project-facts"><span>{zh ? "五级流水线" : "Five-stage pipeline"}</span><span>{zh ? "2-bit 分支预测" : "2-bit branch prediction"}</span></div><Link className="card-link" href={href("/projects/riscv-cpu")}>{t.view} →</Link></div>
+          <figure className="project-thumbnail">
+            <Link href={href("/projects/riscv-cpu")} className="showcase-media">
+              <Image src="/projects/riscv32-layout.png" alt={zh ? "五级流水线 RISC-V 处理器与 SoC" : "Five-Stage RISC-V CPU / SoC"} width={765} height={762} sizes="(max-width: 800px) 100vw, 55vw" priority />
+            </Link>
+            <ReadingText as="figcaption">{cpuLayoutCaption[locale]}</ReadingText>
+          </figure>
+          <div className="showcase-copy"><ReadingText as="p" className="eyebrow">{locale === "zh" ? "数字 IC · RTL · SoC" : "Digital IC · RTL · SoC"}</ReadingText><ReadingText as="h3">{zh ? "五级流水线 RISC-V 处理器与 SoC" : "Five-Stage RISC-V CPU / SoC"}</ReadingText><ReadingText as="p">{zh ? "我将 RV32E 处理器从单周期 RTL 扩展为五级流水线，加入数据前递、指令缓存和分支预测，并完成 ysyxSoC 集成与差分验证。" : "I took an RV32E core from single-cycle RTL to a five-stage pipeline with forwarding, an instruction cache and branch prediction. I integrated the core into ysyxSoC and verified it against NEMU."}</ReadingText><div className="project-facts"><span>{zh ? "五级流水线" : "Five-stage pipeline"}</span><span>{zh ? "2-bit 分支预测" : "2-bit branch prediction"}</span></div><Link className="card-link" href={href("/projects/riscv-cpu")}>{t.view} →</Link></div>
         </article>
         <article className="showcase-card showcase-wide">
           <Link href={href("/projects/int8-systolic-npu")} className="showcase-media">
@@ -81,10 +87,10 @@ export function HomePage({ locale }: { locale: Locale }) {
           </Link>
           <div className="showcase-copy">
             <ReadingText className="eyebrow">{zh ? "数字 IC · NPU 架构 · RTL" : "Digital IC · NPU Architecture · RTL"}</ReadingText>
-            <ReadingText as="h3">{zh ? "INT8 NPU 与软硬件协同优化" : "INT8 NPU and Compiler Co-design"}</ReadingText>
+            <ReadingText as="h3">{zh ? "INT8 NPU 与软硬件协同优化" : "INT8 NPU Architecture and Optimization"}</ReadingText>
             <ReadingText>{zh
-              ? "我设计了 4×4 脉动阵列和配套的 TFLite/ONNX 编译工具。保持 16 个 PE 不变，通过片上数据复用、突发读写和逐层调度，ResNet-50 在 RTL 回放中少用了 1.47 亿个周期。"
-              : "I designed a 4×4 systolic array and a TFLite/ONNX compiler. With the same 16 PEs, on-chip reuse, burst transfers and per-layer scheduling saved 147 million cycles in ResNet-50 RTL replay."}</ReadingText>
+              ? "我设计了 4×4 INT8 脉动阵列，通过片上数据复用和突发读写减少访存开销。在同样的 16 个 PE 上，ResNet-50 的 RTL 回放周期比 DDR 直读减少了 30.12%。"
+              : "I designed a 4×4 INT8 systolic array, kept frequently used data on chip and added burst transfers. With the same 16 PEs, ResNet-50 RTL replay took 30.12% fewer cycles than the direct-DDR baseline."}</ReadingText>
             <div className="project-facts">
               <span>{zh ? "相比 DDR 直读加速 1.43×" : "1.43× vs. direct DDR reads"}</span>
               <span>{zh ? "有效 PE 利用率 72.16%" : "72.16% effective PE utilization"}</span>
@@ -105,12 +111,12 @@ export function HomePage({ locale }: { locale: Locale }) {
           <div className="showcase-copy">
             <ReadingText as="p" className="eyebrow">{zh ? "2022 TI 杯" : "2022 TI Cup"}</ReadingText>
             <ReadingText as="h3">{zh ? "双车跟随系统" : "Dual-Vehicle Following System"}</ReadingText>
-            <ReadingText as="p">{zh ? "担任三人团队队长，负责 MCU、电源与电机驱动电路、PID 框架、实车调参与系统集成。团队获江苏省一等奖。" : "As captain of a three-person team, handled MCU, power and motor-driver circuits, the PID framework, vehicle tuning, and integration. The team won First Prize in Jiangsu."}</ReadingText>
+            <ReadingText as="p">{zh ? "担任三人团队队长，设计 MCU 接口、电源与电机驱动电路，编写 PID 控制框架，负责实车调参与系统集成。团队获江苏省一等奖。" : "I led a three-person team and designed the MCU interface, power supply and motor driver circuits. I wrote and tuned the PID controller and integrated the system. We won First Prize in Jiangsu."}</ReadingText>
             <Link className="card-link" href={href("/projects/dual-vehicle-following")}>{t.view} →</Link>{" · "}<a className="card-link" href="/certificates/awards/previews/ti-cup-2022.webp" target="_blank" rel="noreferrer">{zh ? "查看奖状" : "View certificate"} ↗</a>
           </div>
         </article>
         <article className="showcase-card">
-          <Link href={href("/projects/sspp-filter")} className="showcase-media"><Image src="/papers/SSPP.webp" alt={locale === "zh" ? "交指结构人工表面等离子体激元滤波器结构、样机与响应" : "Interdigital SSPP filter structure, prototype, and response"} width={1105} height={859} sizes="(max-width: 800px) 100vw, 45vw" /></Link>
+          <Link href={href("/projects/sspp-filter")} className="showcase-media"><Image src="/papers/SSPP.webp" alt={paperSources.sspp.alt[locale]} width={1105} height={859} sizes="(max-width: 800px) 100vw, 45vw" /></Link>
           <div className="showcase-copy"><ReadingText as="p" className="eyebrow">{locale === "zh" ? "射频 · 电磁仿真 · 电路板测试" : "RF · CST · PCB Measurement"}</ReadingText><ReadingText as="h3">{zh ? "交指结构 SSPP 低通滤波器" : "Interdigital SSPP Low-Pass Filter"}</ReadingText><ReadingText as="p">{zh ? "完成滤波器结构设计、CST 仿真与 PCB 样机测试，并以第一作者在 Micromachines 发表论文。" : "Designed, simulated, built, and measured the filter, and published the work as first author in Micromachines."}</ReadingText><Link className="card-link" href={href("/projects/sspp-filter")}>{t.view} →</Link></div>
         </article>
       </div>

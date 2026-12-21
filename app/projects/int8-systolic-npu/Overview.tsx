@@ -31,13 +31,13 @@ export default function Overview({ locale }: { locale: Locale }) {
   const zh = locale === "zh";
   const t = (cn: string, en: string) => zh ? cn : en;
   return <main id="main-content" className={`page-shell ${styles.page}`} lang={zh ? "zh-CN" : "en"}>
-    <ReadingText as="p" className="eyebrow">{t("数字集成电路 · RTL · 模型编译", "Digital IC · RTL · Model compilation")}</ReadingText>
+    <ReadingText as="p" className="eyebrow">{t("数字集成电路 · RTL · NPU 架构", "Digital IC · RTL · NPU architecture")}</ReadingText>
     <header className={styles.heading}>
       <ReadingText as="h1" className="page-title">{t("INT8 NPU", "INT8 NPU")}</ReadingText>
-      <ReadingText className={styles.subtitle}>{t("基于脉动阵列的 INT8 NPU 设计与软硬件协同优化", "Hardware and compiler co-design for a systolic array")}</ReadingText>
+      <ReadingText className={styles.subtitle}>{t("基于脉动阵列的 INT8 NPU 设计与软硬件协同优化", "Design and optimization of a systolic array")}</ReadingText>
       <ReadingText className={styles.intro}>{t(
-        "我独立设计了这款 NPU 和配套的 TFLite/ONNX 编译工具。最初，4×4 脉动阵列直接从 DDR 取数，整网有效 PE 利用率只有 50.43%。我把重复使用的输入和权重留在片上，再让编译器逐层选择分块和读取方式。同样的 16 个 PE，运行 ResNet-50 少用了 1.47 亿个周期。",
-        "I designed the NPU and its TFLite/ONNX compiler. With direct DDR reads, the 4×4 array reached 50.43% effective PE utilization across ResNet-50. I kept frequently reused inputs and weights on chip and let the compiler choose tiling and read paths for each layer. The same 16 PEs finished the network in 147 million fewer cycles."
+        "我为这款 NPU 设计了 4×4 INT8 脉动阵列。直接从 DDR 取数时，ResNet-50 的整网有效 PE 利用率为 50.43%。我将反复使用的输入和权重缓存在片上，加入突发读写，并根据各层的访存需求调整读取方式。使用同样的 16 个 PE，整网回放少用了 1.47 亿个周期。",
+        "I designed the 4×4 INT8 systolic array for this NPU. With direct DDR reads, effective PE utilization was 50.43% across ResNet-50. I cached frequently used inputs and weights on chip, added burst transfers and adjusted the read path for each layer. The same 16 PEs completed the replay in 147 million fewer cycles."
       )}</ReadingText>
     </header>
     <dl className={styles.metrics}>
@@ -49,9 +49,10 @@ export default function Overview({ locale }: { locale: Locale }) {
       ].map(([value, label]) => <div key={label}><dt>{value}</dt><ReadingText as="dd">{label}</ReadingText></div>)}
     </dl>
     <ReadingText className={styles.note}>{t(
-      "ResNet-50 共 72 层，使用固定合成 INT8 权重做 RTL 时序回放。以上结果以 DDR 直读为基线。",
-      "72-layer ResNet-50 RTL timing replay with fixed synthetic INT8 weights. The baseline reads operands directly from DDR."
+      "ResNet-50 编译为 72 条硬件命令。RTL 时序回放使用固定的合成 INT8 权重，以 DDR 直读为基线。",
+      "ResNet-50 compiles to 72 hardware commands. The RTL timing replay uses fixed synthetic INT8 weights and compares against direct DDR reads."
     )}</ReadingText>
+    <a className="card-link" href="#npu-performance">{t("查看各阶段的 RTL 仿真数据", "Compare RTL results by stage")} ↓</a>
 
     <section className={styles.section} aria-labelledby="npu-system">
       <ReadingText as="h2" id="npu-system">{t("系统架构", "System architecture")}</ReadingText>
@@ -87,8 +88,8 @@ export default function Overview({ locale }: { locale: Locale }) {
     <section className={styles.section} aria-labelledby="npu-validation">
       <ReadingText as="h2" id="npu-validation">{t("验证方法与测试条件", "Verification and test conditions")}</ReadingText>
       <ReadingText>{t(
-        "我用 Verilator 运行 SystemVerilog RTL，逐层比对硬件输出和 Python 整数参考模型的结果，再核对完整的 DDR 快照。性能计数器分别记录执行周期和 AXI 读写拍数。ResNet-50 回放中，DDR 读首拍延迟为 20 周期，写响应无额外延迟。",
-        "I run the SystemVerilog RTL in Verilator, compare each layer with a Python integer reference and check the full DDR snapshot. Performance counters capture execution cycles and AXI read and write beats. For ResNet-50 replay, the first DDR read beat takes 20 cycles and the write response has no extra delay."
+        "我用 TFLite/ONNX 工具生成任务描述符，再用 Verilator 运行 SystemVerilog RTL，逐层比对硬件输出和 Python 整数参考模型的结果，最后核对完整的 DDR 快照。性能计数器分别记录执行周期和 AXI 读写拍数。ResNet-50 回放中，DDR 读首拍延迟为 20 周期，写响应无额外延迟。",
+        "I use TFLite/ONNX tools to generate task descriptors, then run the SystemVerilog RTL in Verilator. I compare each layer’s output with a Python integer reference and check the full DDR snapshot. Performance counters capture execution cycles and AXI read and write beats. For ResNet-50 replay, the first DDR read beat takes 20 cycles and the write response has no extra delay."
       )}</ReadingText>
     </section>
 
@@ -134,9 +135,12 @@ export default function Overview({ locale }: { locale: Locale }) {
             "这组独立实验使用 ONNX 模型权重和合成 INT8 输入。启用 Burst 后，串行供数、双缓冲和后续 DDR 直读版本分别用了 1,212,904,532、948,269,129 和 489,351,345 个周期。第三版相对串行供数加速 2.48 倍。",
             "This separate experiment used ONNX model weights and synthetic INT8 inputs with Burst enabled. Serial loading, double buffering and a later direct-DDR implementation took 1,212,904,532, 948,269,129 and 489,351,345 cycles respectively. The third version was 2.48× faster than serial loading."
           )}</ReadingText>
+          <a className="card-link" href="https://github.com/gaozhouhao/npu/blob/main/docs/resnet50_burst_matrix.md" target="_blank" rel="noreferrer">
+            {t("查看早期 Burst 对照实验记录", "Read the earlier Burst benchmark report")} ↗
+          </a>
           <ReadingText as="h3">{t("完整网络数值验证", "Full-network numerical validation")}</ReadingText>
           <ul>{[
-            ["输入为 224×224×3；72 条任务包括 53 Conv、16 Add、1 MaxPool、1 GAP、1 FC。", "The input is 224×224×3. The 72 tasks comprise 53 Conv, 16 Add, one MaxPool, one GAP and one FC."],
+            ["输入为 224×224×3；72 条硬件命令包括 53 条 Conv、16 条 Add，以及 MaxPool、GAP、FC 各 1 条。", "The input is 224×224×3. The 72 hardware commands comprise 53 Conv, 16 Add, one MaxPool, one GAP and one FC."],
             ["三组全部通过逐层数值核对，29,404,672 字节的完整 DDR 数据镜像均与独立 NumPy 整数参考一致。", "All three runs pass every layer comparison; the complete 29,404,672-byte DDR image matches the independent NumPy integer reference."],
             ["三组均启用 Burst，共用模型、输入、量化参数与 DDR 时序。外部读 64 bit、写 32 bit；读 Burst 首拍等待 20 周期。", "All three runs enable Burst and share the model, input, quantization parameters and DDR timing: 64-bit reads, 32-bit writes and a 20-cycle first-beat read delay."],
             ["串行与双缓冲基线由历史代码重建，并补入对照测试所需的功能。", "The serial and double-buffered baselines were reconstructed from historical code with the functional backports needed for this comparison."],

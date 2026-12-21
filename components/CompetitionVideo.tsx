@@ -19,7 +19,7 @@ export default function CompetitionVideo({ bvid, title }: Props) {
     <iframe
       src={`https://player.bilibili.com/player.html?${params}`}
       title={title}
-      loading="eager"
+      loading="lazy"
       scrolling="no"
       allowFullScreen
     />

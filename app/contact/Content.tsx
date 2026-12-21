@@ -6,6 +6,7 @@ export const metadata = pageMetadata("联系方式", "郜周豪的求职方向�
 
 export function ContactPage({ locale }: { locale: Locale }) {
   const zh = locale === "zh";
+  const [username, domain] = site.email.split("@");
   return (
     <main id="main-content" className="page-shell page-narrow" lang={zh ? "zh-CN" : "en"}>
       <ReadingText as="h1" className="page-title">{zh ? "联系我" : "Contact me"}</ReadingText>
@@ -17,7 +18,7 @@ export function ContactPage({ locale }: { locale: Locale }) {
       <section className="section contact-grid">
         <a className="card contact-card" href={`mailto:${site.email}`}>
           <ReadingText className="eyebrow">{zh ? "邮箱" : "Email"}</ReadingText>
-          <ReadingText as="h2">{site.email}</ReadingText>
+          <ReadingText as="h2" keepTogether={[domain]}>{username}@<wbr />{domain}</ReadingText>
           <ReadingText>{zh ? "欢迎来信交流项目、讨论工作机会，或索取简历。" : "Email me to discuss a project or a job opportunity, or to request my résumé."}</ReadingText>
         </a>
         <a className="card contact-card" href={site.github} target="_blank" rel="noreferrer">

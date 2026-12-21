@@ -302,7 +302,7 @@ export default function Architecture({ locale }: { locale: Locale }) {
           </dl>
         </div>
         <a className={styles.source} href={`/projects/npu-system-${locale}.svg`} target="_blank" rel="noreferrer">
-          {zh ? "查看系统架构原图" : "View system diagram"}
+          {zh ? "查看系统总览图" : "View system diagram"}
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M3 13L13 3M4 3H13V12" stroke="currentColor" strokeWidth="1.4" />
           </svg>

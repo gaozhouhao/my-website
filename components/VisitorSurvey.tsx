@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import ReadingText from "./ReadingText";
 import { localeFromPathname } from "../lib/i18n";
 import { activeElapsed, localDay, shouldOffer, SURVEY_DELAY, surveyChoices } from "../lib/survey";
 
 const keys = { done: "visitor-survey:v1:done", dismissed: "visitor-survey:v1:dismissed", elapsed: "visitor-survey:v1:elapsed", id: "visitor-survey:v1:id" };
 const copy = {
   zh: {
+    trigger: "访客问卷",
     label: "一个小问题 · 自愿回答", title: "你是为什么来到这里？",
     intro: "想了解谁在看这些项目，帮助我把作品集做得更好。",
     choices: ["招聘 / HR / 用人团队", "技术交流 / 学习参考", "随便逛逛"],
@@ -16,6 +18,7 @@ const copy = {
     thanks: "谢谢，已收到你的回答。", finish: "继续浏览", error: "暂时未能提交，请稍后重试或跳过。",
   },
   en: {
+    trigger: "Visitor survey",
     label: "ONE QUICK QUESTION · OPTIONAL", title: "What brings you here?",
     intro: "Knowing who visits helps me make this portfolio more useful.",
     choices: ["Recruiting / HR / Hiring team", "Technical exchange / Learning", "Just browsing"],
@@ -30,7 +33,7 @@ export default function VisitorSurvey() {
   const t = copy[localeFromPathname(pathname)];
   const dialog = useRef<HTMLDialogElement>(null);
   const requestId = useRef<string | null>(null);
-  const [open, setOpen] = useState(false);
+  const [offered, setOffered] = useState(false);
   const [choice, setChoice] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "success" | "error">("idle");
 
@@ -48,23 +51,23 @@ export default function VisitorSurvey() {
     try { elapsed = Math.max(0, Math.min(SURVEY_DELAY, Number(sessionStorage.getItem(keys.elapsed)) || 0)); }
     catch { return; }
     const tick = () => {
+      if (checked) return;
       const now = performance.now();
       elapsed = activeElapsed(elapsed, since, now, visible);
       since = now;
       try { sessionStorage.setItem(keys.elapsed, String(elapsed)); } catch { /* optional persistence */ }
-      if (!visible || checked || elapsed < SURVEY_DELAY || !eligible()) return;
+      if (!visible || elapsed < SURVEY_DELAY || !eligible()) return;
       checked = true;
       void fetch("/api/visitor-survey", { cache: "no-store", signal: abort.signal })
         .then(r => r.ok ? r.json() : null)
         .then(data => {
           if (disposed || !data?.enabled || !eligible()) return;
-          if (document.visibilityState === "visible") setOpen(true);
-          else checked = false;
+          setOffered(true);
         })
         .catch(() => { /* Quietly omit the optional survey when unavailable. */ });
     };
     const visibility = () => { tick(); visible = document.visibilityState === "visible"; since = performance.now(); tick(); };
-    const storageChanged = () => { if (!eligible()) setOpen(false); };
+    const storageChanged = () => { if (!eligible()) setOffered(false); };
     const timer = window.setInterval(tick, 1000);
     document.addEventListener("visibilitychange", visibility);
     window.addEventListener("pagehide", tick);
@@ -77,15 +80,12 @@ export default function VisitorSurvey() {
     };
   }, []);
 
-  useEffect(() => {
-    const element = dialog.current;
-    if (open && element && !element.open) element.showModal();
-    if (!open && element?.open) element.close();
-  }, [open]);
-
+  function closeSurvey() {
+    dialog.current?.close();
+  }
   function dismiss() {
     try { localStorage.setItem(keys.dismissed, localDay()); } catch { /* current tab still closes */ }
-    setOpen(false);
+    setOffered(false);
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -106,20 +106,34 @@ export default function VisitorSurvey() {
     } catch { setStatus("error"); }
   }
 
-  return <dialog ref={dialog} className="visitor-survey" aria-labelledby="visitor-survey-title" aria-describedby="visitor-survey-intro" lang={localeFromPathname(pathname)} onCancel={dismiss} onClose={() => setOpen(false)}>
-    <button type="button" className="survey-close" onClick={dismiss} aria-label={t.close}>×</button>
-    <p className="eyebrow">{t.label}</p>
-    <h2 id="visitor-survey-title">{t.title}</h2>
-    <p id="visitor-survey-intro" className="survey-intro">{t.intro}</p>
-    {status === "success" ? <div aria-live="polite"><p className="survey-thanks">{t.thanks}</p><button type="button" className="button button-primary" onClick={dismiss}>{t.finish}</button></div> :
-      <form onSubmit={submit}>
+  if (!offered) return null;
+  return <>
+    <button className="survey-trigger" type="button" aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
+      {t.trigger}
+    </button>
+    <dialog ref={dialog} className="visitor-survey" aria-labelledby="visitor-survey-title" aria-describedby="visitor-survey-intro" onClose={dismiss}>
+      <button type="button" className="survey-close" onClick={closeSurvey} aria-label={t.close}>×</button>
+      <ReadingText className="eyebrow">{t.label}</ReadingText>
+      <ReadingText as="h2" id="visitor-survey-title">{t.title}</ReadingText>
+      <ReadingText id="visitor-survey-intro" className="survey-intro">{t.intro}</ReadingText>
+      {status === "success" ? <div aria-live="polite">
+        <ReadingText className="survey-thanks">{t.thanks}</ReadingText>
+        <button type="button" className="button button-primary" onClick={closeSurvey}>{t.finish}</button>
+      </div> : <form onSubmit={submit}>
         <fieldset disabled={status === "sending"}>
           <legend className="survey-sr-only">{t.title}</legend>
-          {surveyChoices.map((value, i) => <label key={value} className="survey-option"><input type="radio" name="visitor-purpose" value={value} checked={choice === value} onChange={() => setChoice(value)} required /><span>{t.choices[i]}</span></label>)}
+          {surveyChoices.map((value, i) => <label key={value} className="survey-option">
+            <input type="radio" name="visitor-purpose" value={value} checked={choice === value} onChange={() => setChoice(value)} required />
+            <ReadingText as="span">{t.choices[i]}</ReadingText>
+          </label>)}
         </fieldset>
-        <p className="survey-privacy">{t.privacy}</p>
-        {status === "error" && <p role="alert" className="survey-error">{t.error}</p>}
-        <div className="survey-actions"><button className="button button-primary" disabled={!choice || status === "sending"} type="submit">{status === "sending" ? t.sending : t.submit}</button><button type="button" className="survey-skip" onClick={dismiss}>{t.later}</button></div>
+        <ReadingText className="survey-privacy">{t.privacy}</ReadingText>
+        {status === "error" && <ReadingText role="alert" className="survey-error">{t.error}</ReadingText>}
+        <div className="survey-actions">
+          <button className="button button-primary" disabled={!choice || status === "sending"} type="submit">{status === "sending" ? t.sending : t.submit}</button>
+          <button type="button" className="survey-skip" onClick={closeSurvey}>{t.later}</button>
+        </div>
       </form>}
-  </dialog>;
+    </dialog>
+  </>;
 }

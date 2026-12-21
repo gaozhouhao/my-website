@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Noto_Serif_SC } from "next/font/google";
 import "./globals.css";
 import Navbar from "../components/Navbar";
-import VisitorSurvey from "../components/VisitorSurvey";
 import SiteFooter from "../components/SiteFooter";
 import { site } from "../lib/site";
 
@@ -34,18 +33,18 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: site.title, description: site.description, images: ["/opengraph-image"] },
 };
 
-export default function RootLayout({
-  children,
+export default function SiteLayout({
+  children, lang,
 }: Readonly<{
   children: React.ReactNode;
+  lang: "zh-CN" | "en";
 }>) {
   return (
-    <html lang="en" className={`h-full antialiased ${editorial.variable}`}>
+    <html lang={lang} data-scroll-behavior="smooth" className={`h-full antialiased ${editorial.variable}`}>
       <body className="min-h-full flex flex-col">
         <Navbar />
         {children}
         <SiteFooter />
-        <VisitorSurvey />
       </body>
     </html>
   );

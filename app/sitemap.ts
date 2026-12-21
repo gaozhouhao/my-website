@@ -10,7 +10,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     const en = localizedPath(route, "en");
     return {
       url: localized === "/" ? site.url : `${site.url}${localized}`,
-      lastModified: new Date("2026-08-20"),
       changeFrequency: route === "/" || route === "/projects" ? "monthly" as const : "yearly" as const,
       priority: route === "/" ? 1 : route.startsWith("/projects") ? 0.8 : 0.6,
       alternates: { languages: { "zh-CN": zh === "/" ? site.url : `${site.url}${zh}`, en: `${site.url}${en}` } },

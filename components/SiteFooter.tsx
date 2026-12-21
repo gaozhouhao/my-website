@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import ReadingText from "./ReadingText";
+import VisitorSurvey from "./VisitorSurvey";
 import { usePathname } from "next/navigation";
 import { localeFromPathname, localizedPath, ui } from "../lib/i18n";
 import { site } from "../lib/site";
@@ -21,6 +22,7 @@ export default function SiteFooter() {
           GitHub
         </a>
         <a href={`mailto:${site.email}`}>{locale === "zh" ? "邮箱" : "Email"}</a>
+        <VisitorSurvey />
       </div>
     </footer>
   );

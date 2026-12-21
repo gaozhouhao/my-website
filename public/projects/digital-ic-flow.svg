@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" role="img" aria-labelledby="title desc">
+  <title id="title">One-bit full adder</title>
+  <desc id="desc">Two XOR gates compute the sum of A, B and carry in. Two AND gates feed an OR gate to generate carry out.</desc>
+  <defs>
+    <g id="or" stroke="currentColor" stroke-width="5" stroke-linejoin="round">
+      <path d="M0-66Q42 0 0 66C76 66 110 60 155 0C110-60 76-66 0-66Z"/>
+    </g>
+    <g id="xor" color="#56446e" fill="#ece6f2">
+      <use href="#or"/>
+      <path d="M-20-66Q22 0-20 66" stroke="currentColor" stroke-width="5" fill="none"/>
+    </g>
+    <path id="and" d="M0-66H89a66 66 0 0 1 0 132H0Z" fill="#e1ede8" stroke="#28655e" stroke-width="5" stroke-linejoin="round"/>
+  </defs>
+  <g stroke="#393443" stroke-width="5" fill="none" stroke-linejoin="round">
+    <!-- A and B feed both the first XOR and the lower AND. Crossings have wire jumps. -->
+    <path d="M80 85H225M80 165H105a10 10 0 0 1 20 0H225"/>
+    <path d="M115 85V438H155a10 10 0 0 1 20 0H211M165 165V518H211"/>
+    <!-- P = A xor B. -->
+    <path d="M366 125H411V85H494M411 125V272H440a10 10 0 0 1 20 0H480"/>
+    <path d="M80 352H105a10 10 0 0 1 20 0H155a10 10 0 0 1 20 0H480M450 352V165H494"/>
+    <path d="M635 125H868" stroke="#56446e"/>
+    <path d="M366 478H661V442H704M635 312H661V362H704M845 402H859" stroke="#28655e"/>
+  </g>
+  <g fill="none">
+    <path id="bridges" d="M105 165a10 10 0 0 1 20 0M105 352a10 10 0 0 1 20 0M155 352a10 10 0 0 1 20 0M155 438a10 10 0 0 1 20 0M440 272a10 10 0 0 1 20 0"/>
+    <use href="#bridges" stroke="#f5f1ea" stroke-width="15"/>
+    <use href="#bridges" stroke="#393443" stroke-width="5"/>
+  </g>
+  <g fill="#393443">
+    <circle cx="115" cy="85" r="8"/><circle cx="165" cy="165" r="8"/>
+    <circle cx="411" cy="125" r="8"/><circle cx="450" cy="352" r="8"/>
+  </g>
+  <use href="#xor" x="211" y="125"/>
+  <use href="#xor" x="480" y="125"/>
+  <use href="#and" x="211" y="478"/>
+  <use href="#and" x="480" y="312"/>
+  <use href="#or" x="690" y="402" color="#28655e" fill="#e1ede8"/>
+  <g font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="54" fill="#393443" text-anchor="middle">
+    <text x="43" y="101">A</text>
+    <text x="43" y="181">B</text>
+    <text x="43" y="368">C<tspan dy="11" font-size="32">in</tspan></text>
+    <text x="900" y="142" fill="#56446e">S</text>
+    <text x="903" y="417" fill="#28655e">C<tspan dy="11" font-size="32">out</tspan></text>
+  </g>
+</svg>
