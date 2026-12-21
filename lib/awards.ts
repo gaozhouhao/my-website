@@ -72,8 +72,8 @@ export const awards = [
       "13th Lanqiao Cup · C/C++ Programming, University Group B",
       "Second Prize, Jiangsu Division"
     ],
-    "certificate": "/certificates/awards/previews/lanqiao-2022.webp",
-    "originalCertificate": "/certificates/awards/lanqiao-2022.pdf"
+    "certificate": null,
+    "originalCertificate": null
   },
   {
     "id": "electronic-design-2021",

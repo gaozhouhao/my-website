@@ -18,7 +18,7 @@ export function AwardsPage({ locale }: { locale: Locale }) {
       <ReadingText as="p" className="eyebrow">{zh ? "奖项荣誉" : "Awards"}</ReadingText>
       <ReadingText as="h1" className="page-title">{zh ? "奖学金与竞赛荣誉" : "Scholarships & competition awards"}</ReadingText>
       <ReadingText as="p" className="lead" style={{ marginTop: "1.5rem" }}>
-        {zh ? "点击比赛名称查看获奖证书。" : "Select a competition to view its certificate."}
+        {zh ? "点击带有箭头的比赛名称查看获奖证书。" : "Select a competition marked with an arrow to view its certificate."}
       </ReadingText>
       <nav className="button-row" aria-label={zh ? "奖项分类" : "Award categories"}>
         <a className="button" href="#scholarships">{zh ? "学术奖学金" : "Scholarships"}</a>
@@ -47,9 +47,9 @@ export function AwardsPage({ locale }: { locale: Locale }) {
                 <article className="card award-card" id={award.id} key={award.id}>
                   <ReadingText as="p" className="eyebrow">{award.date && `${award.date} · `}{level}</ReadingText>
                   <ReadingText as="h3">
-                    <a className="award-title-link" href={award.certificate} target="_blank" rel="noreferrer" aria-label={zh ? `查看${name}的${level}奖状（新窗口）` : `View certificate: ${name}, ${level} (new tab)`}>
+                    {award.certificate ? <a className="award-title-link" href={award.certificate} target="_blank" rel="noreferrer" aria-label={zh ? `查看${name}的${level}奖状（新窗口）` : `View certificate: ${name}, ${level} (new tab)`}>
                       <ReadingText as="span">{name}</ReadingText><span className="award-link-icon" aria-hidden="true">↗</span>
-                    </a>
+                    </a> : <ReadingText as="span">{name}</ReadingText>}
                   </ReadingText>
                 </article>
               );
