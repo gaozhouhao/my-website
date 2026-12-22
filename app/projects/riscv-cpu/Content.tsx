@@ -55,7 +55,6 @@ const copy = {
     result: "早期多周期版本已运行 RT-Thread",
     stats: ["执行周期", "提交指令", "平均 IPC"],
     physical: "逻辑综合与物理实现",
-    physicalText: "早期版本采用寄存器实现指令缓存。缩减缓存配置后，综合标准单元面积减少了 46.1%，命中率从 96.69% 降至 90.10%。",
     timing: "我用 Yosys 和 iSTA 做综合及时序分析，在 Innovus 中完成布局布线。根据布线后的时序报告，我去掉了冗余地址比较逻辑，最终在 ICS55 工艺下实现了 144 MHz 时序收敛。",
     layout: "早期 RV32E 处理器版图",
     open: "查看原图",
@@ -95,7 +94,6 @@ const copy = {
     result: "RT-Thread on the earlier multicycle core",
     stats: ["Cycles", "Instructions retired", "Average IPC"],
     physical: "Synthesis and physical design",
-    physicalText: "An earlier design used registers for instruction cache storage. A smaller configuration reduced synthesized standard-cell area by 46.1% as hit rate fell from 96.69% to 90.10%.",
     timing: "I used Yosys and iSTA for synthesis and timing analysis, then Innovus for placement and routing. Post-route timing analysis exposed redundant address comparisons. Removing them helped close timing at 144 MHz on ICS55.",
     layout: "Layout of an earlier RV32E core",
     open: "Open full size",
@@ -155,7 +153,7 @@ export function RiscvCpuPage({ locale }: { locale: Locale }) {
         <ReadingText as="h2">{t.front}</ReadingText>
         <div className={styles.front}>
           <figure>
-            <ReadingText as="h3">{t.cache}</ReadingText>
+            <ReadingText as="h3" id="icache-history">{t.cache}</ReadingText>
             <ReadingText>{t.cacheText}</ReadingText>
             <div className={styles.cells}>
               {["lbu", "andi", "beqz", "lui"].map((op, i) =>
@@ -213,7 +211,6 @@ export function RiscvCpuPage({ locale }: { locale: Locale }) {
       <section className={styles.section + " " + styles.physical}>
         <div>
           <ReadingText as="h2">{t.physical}</ReadingText>
-          <ReadingText>{t.physicalText}</ReadingText>
           <ReadingText>{t.timing}</ReadingText>
           <a href="/projects/cpu_arch.jpg" {...newTab}>{zh ? "查看早期多周期架构图" : "View the earlier multicycle design"} ↗</a>
         </div>
