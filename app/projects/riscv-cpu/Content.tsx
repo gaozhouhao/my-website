@@ -15,7 +15,23 @@ export const metadata = pageMetadata(
 
 const repo = "https://github.com/gaozhouhao/RISCV32";
 const rtl = repo + "/tree/0b68e92a8313afcc61afc29a2cefdeffcb2055e8/npc";
+const fetchCommit = "ba671e65db6efb4cbd95dbb864a4736a8cd290a5";
 const newTab = { target: "_blank", rel: "noreferrer" };
+
+const microBench = [
+  { zh: "历史基线", en: "Baseline", cycles: 6_083_063_525, ipc: 0.032244 },
+  { zh: "数据前递", en: "Forwarding", cycles: 6_052_426_014, ipc: 0.032407 },
+  {
+    zh: "两拍流水取指", en: "Two-cycle pipelined fetch",
+    mode: { zh: "单 Outstanding", en: "1 outstanding request" },
+    cycles: 5_851_328_653, ipc: 0.033521,
+  },
+] as const;
+
+function change(value: number, previous: number) {
+  const percent = (value / previous - 1) * 100;
+  return (percent < 0 ? "−" : "+") + Math.abs(percent).toFixed(2) + "%";
+}
 
 const copy = {
   zh: {
@@ -48,14 +64,11 @@ const copy = {
     verification: "差分验证与性能分析",
     diff: "我用 Verilator 运行 RTL，以 NEMU 中的 C 语言指令集模型为参照。每条参与比对的指令提交时，检查 PC 和 16 个通用寄存器。发现差异后，从第一条出错的指令回查函数调用记录和 FST 波形。",
     analysis: "我用缓存和分支预测模拟器重放程序轨迹，比较缓存容量、行大小、相联度与预测策略。在 RTL 仿真中，我通过 DPI-C 记录提交、各级停顿和访存等待，检查这些选择对执行周期的影响。",
-    measurement: "数据前递对 MicroBench 的影响",
-    columns: ["MicroBench · train", "执行周期", "IPC"],
-    rows: [
-      ["历史基线", "6,083,063,525", "0.032244"],
-      ["前递版本", "6,052,426,014", "0.032407"],
-      ["相对变化", "−0.50%", "+0.51%"],
-    ],
-    tradeoff: "前递版本少用了约 3,064 万个周期。综合时序报告显示，最长路径从 CSR 读端口出发，经过写回选择、前递选择和分支比较，到达预测计数器，延迟为 2.103 ns。",
+    measurement: "MicroBench train 性能对比",
+    columns: ["处理器版本", "执行周期", "IPC"],
+    comparisons: ["较历史基线", "较前递版"],
+    fetchResult: "IFU 在接收当前指令时锁存下一次取指地址，最多保留一笔在途请求。指令缓存连续命中、没有反压或重定向时，取指间隔从 4 拍缩短到 2 拍。新版通过了全部 10 项测试，比前递版少用约 2.01 亿个周期。",
+    tradeoff: "前递版比历史基线少用约 3,064 万个周期。该版本的综合时序报告显示，最长路径从 CSR 读端口出发，经过写回选择、前递选择和分支比较，到达预测计数器，延迟为 2.103 ns。",
     cacheResult: "在早期缓存优化实验中，我调整了缓存行大小和 AXI 突发读方式，平均缺失开销从 307.6 个周期降到 14.5 个周期，平均访问时间从 11.17 个周期降到 1.48 个周期。",
     result: "早期多周期版本已运行 RT-Thread",
     stats: ["执行周期", "提交指令", "平均 IPC"],
@@ -95,14 +108,11 @@ const copy = {
     verification: "Differential testing and performance",
     diff: "I ran the RTL in Verilator against the C instruction set model in NEMU. At each checked retirement, I compared the PC and all 16 general-purpose registers. The first mismatch gave me a starting point for inspecting function traces and FST waveforms.",
     analysis: "I replayed traces in cache and branch simulators to compare capacities, line sizes, associativity and prediction policies. In RTL simulation, I used DPI-C counters to measure retirements, stalls per stage and memory wait cycles.",
-    measurement: "Forwarding on MicroBench",
-    columns: ["MicroBench · train", "Cycles", "IPC"],
-    rows: [
-      ["Earlier baseline", "6,083,063,525", "0.032244"],
-      ["With forwarding", "6,052,426,014", "0.032407"],
-      ["Change", "−0.50%", "+0.51%"],
-    ],
-    tradeoff: "The forwarding build used 30.6 million fewer cycles in this run. Its longest synthesis path took 2.103 ns, from a CSR read through writeback selection, the forwarding mux and the branch comparator to the predictor counter.",
+    measurement: "MicroBench train results",
+    columns: ["Core version", "Cycles", "IPC"],
+    comparisons: ["vs. baseline", "vs. forwarding"],
+    fetchResult: "The IFU latches the next address as it accepts the current instruction, keeping at most one fetch outstanding. With consecutive I-cache hits and no backpressure or redirects, the fetch interval fell from four cycles to two. All 10 tests passed in 201 million fewer cycles than with forwarding alone.",
+    tradeoff: "Forwarding saved 30.6 million cycles over the baseline. The longest synthesis path in the forwarding version took 2.103 ns, from a CSR read through writeback selection, the forwarding mux and the branch comparator to the predictor counter.",
     cacheResult: "In an earlier cache experiment, I tuned the line size and AXI burst reads. The average miss penalty fell from 307.6 to 14.5 cycles and the average access time from 11.17 to 1.48 cycles.",
     result: "RT-Thread on the earlier multicycle core",
     stats: ["Cycles", "Instructions retired", "Average IPC"],
@@ -210,14 +220,35 @@ export function RiscvCpuPage({ locale }: { locale: Locale }) {
         <ReadingText>{t.analysis}</ReadingText>
         <div className={styles.sources}>
           {["cachesim", "branchsim"].map(name => <a key={name} href={rtl + "/tools/" + name} {...newTab}>{name} ↗</a>)}
+          <a href={repo + "/commit/" + fetchCommit} {...newTab}>IFU · {fetchCommit.slice(0, 7)} ↗</a>
         </div>
-        <ReadingText as="h3">{t.measurement}</ReadingText>
-        <table className={styles.tools}>
+        <ReadingText as="h3" id="microbench">{t.measurement}</ReadingText>
+        <table className={styles.tools} aria-labelledby="microbench">
           <thead><tr>{t.columns.map(col => <th key={col} scope="col">{col}</th>)}</tr></thead>
-          <tbody>{t.rows.map(([name, cycles, ipc]) => (
-            <tr key={name}><th scope="row">{name}</th><td>{cycles}</td><td>{ipc}</td></tr>
-          ))}</tbody>
+          {microBench.map((version, i) => {
+            const previous = microBench[i - 1];
+            return (
+              <tbody key={version.en}>
+                <tr>
+                  <th scope="row">
+                    <ReadingText as="span">{version[locale]}</ReadingText>
+                    {"mode" in version && <small>{version.mode[locale]}</small>}
+                  </th>
+                  <td>{version.cycles.toLocaleString("en-US")}</td>
+                  <td>{version.ipc.toFixed(6)}</td>
+                </tr>
+                {previous && (
+                  <tr className={styles.change}>
+                    <th scope="row">{t.comparisons[i - 1]}</th>
+                    <td>{change(version.cycles, previous.cycles)}</td>
+                    <td>{change(version.ipc, previous.ipc)}</td>
+                  </tr>
+                )}
+              </tbody>
+            );
+          })}
         </table>
+        <ReadingText>{t.fetchResult}</ReadingText>
         <ReadingText>{t.tradeoff}</ReadingText>
         <ReadingText as="h3">{t.result}</ReadingText>
         <dl className={styles.stats}>
