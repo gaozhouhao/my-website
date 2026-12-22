@@ -25,7 +25,7 @@ const stages = [
   {
     id: "ba671e6", zh: "两拍流水取指，保持单 Outstanding",
     en: "Two-cycle pipelined fetch with one outstanding request",
-    cycles: 5_851_328_653, ipc: 0.033521, area: null,
+    cycles: 5_851_328_653, ipc: 0.033521, area: 47_758.20,
   },
 ];
 
