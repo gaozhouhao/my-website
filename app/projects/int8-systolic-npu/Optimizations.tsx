@@ -1,217 +1,177 @@
-"use client";
-
-import { useState } from "react";
 import ReadingText from "@/components/ReadingText";
+import type { Locale } from "@/lib/i18n";
+import { count, experiment, reduction, rounds, speedup } from "./measurements";
 import styles from "./Optimizations.module.css";
 
-type Optimization = {
-  title: string;
-  bottleneck: string;
-  method: string;
-  metric?: string;
-  gain: string;
-  principle: string;
-  result: string;
-  flow: "timeline" | {
-    before: string[];
-    after: string[];
-  };
-  paths?: string[];
-};
+type Props = { locale: Locale };
 
-type Locale = "zh" | "en";
-
-function getOptimizations(locale: Locale): Optimization[] {
-  const t = <T,>(zh: T, en: T) => locale === "zh" ? zh : en;
-  return [
-    {
-      title: t("双缓冲与计算访存重叠", "Double buffering"),
-      bottleneck: t("阵列等待下一块数据", "The array stalls between tiles"),
-      method: t("A/B 双缓冲交替供数", "Alternate A/B buffer banks"),
-      metric: t("整网周期", "Total cycles"),
-      gain: "−21.82%",
-      principle: t("A、B 操作数各使用一组 Ping-Pong Buffer。阵列从 Ping 端读取当前 Tile 时，DMA 把下一块装入 Pong 端。计算与装载都完成后，两端交换角色。", "Each operand has a pair of buffers. As the array reads the current tile from one bank, the DMA loads the next tile into the other. The banks swap roles once both operations finish."),
-      result: t("在 ResNet-50 历史独立对照实验中，从串行供数改为双缓冲，整网周期从 1,212,904,532 降至 948,269,129。", "In an earlier ResNet-50 experiment, replacing serial loads with double buffering cut total cycles from 1,212,904,532 to 948,269,129."),
-      flow: "timeline",
-    },
-    {
-      title: t("多种数据驻留策略", "Operand reuse"),
-      bottleneck: t("相邻分块重复装载操作数", "Adjacent tiles reload the same data"),
-      method: t("按矩阵形状选择复用方向", "Match reuse to matrix shape"),
-      gain: t("减少重复装载", "Fewer loads"),
-      principle: t("沿 N 维遍历时，A 驻留（A Stationary），只需更新 B。沿 M 维遍历时，B 驻留（B Stationary），只需更新 A。", "An A-stationary schedule keeps A in place and refreshes B as it advances along N. A B-stationary schedule keeps B in place and refreshes A along M."),
-      result: t("当 K 维拆成多个分块时，Multi-K A Reuse 保留多个 A 分块，让不同输出通道组复用同一批输入。", "When the dot product spans multiple K tiles, Multi-K A Reuse keeps several A tiles on chip for successive groups of output channels."),
-      flow: {
-        before: t(["装入 A、B₀", "计算 C₀", "重载 A、装入 B₁", "计算 C₁"], ["Load A, B₀", "Compute C₀", "Reload A, load B₁", "Compute C₁"]),
-        after: t(["装入 A、B₀", "计算 C₀", "只装入 B₁", "计算 C₁"], ["Load A, B₀", "Compute C₀", "Load B₁ only", "Compute C₁"]),
-      },
-    },
-    {
-      title: t("合并 C 与 PSUM SRAM", "Shared C/PSUM SRAM"),
-      bottleneck: t("输出与部分和独立占用存储", "Separate storage for outputs and partial sums"),
-      method: t("共享 Slot，复用 Bias 加法器", "Map slots and reuse the bias adder"),
-      metric: t("存储容量", "Capacity"),
-      gain: "−94.12%",
-      principle: t("普通输出和跨 K 块部分和通过 Slot 地址映射共用一块 SRAM。部分和采用读改写（Read-Modify-Write），先读出原值，再用 Bias 加法器累加当前分块结果，最后写回原地址。", "Slot addresses map outputs and partial sums across K tiles into a single SRAM. Each read-modify-write operation reads the previous sum, adds the current tile result through the bias adder and writes back to the same address."),
-      result: t("两块 SRAM 的默认定义容量合计从 4,352 B 降至 256 B，节省 4 KiB。", "The combined default capacity fell from 4,352 B to 256 B, saving 4 KiB."),
-      flow: {
-        before: t(["PSUM SRAM", "累加部分和", "最终输出", "C SRAM"], ["PSUM SRAM", "Accumulate", "Final output", "C SRAM"]),
-        after: t(["读取 Slot", "Bias 加法器", "更新部分和", "写回 Slot"], ["Read slot", "Bias adder", "Update sum", "Write slot"]),
-      },
-    },
-    {
-      title: t("卷积缓冲 CBUF", "Convolution buffer"),
-      bottleneck: t("滑窗重叠区域反复读 DDR", "Overlapping windows reread DDR"),
-      method: t("动态分区、滑窗复用与预取", "Partition CBUF, reuse data and prefetch weights"),
-      metric: t("AXI 读拍", "AXI read beats"),
-      gain: "−90.43%",
-      principle: t("64 KiB CBUF 的 16 个 Bank 在激活与权重之间动态分配。输入按高度分块，权重按输出通道分组。滑窗移动时复用重叠区域，并预取后续权重。", "The 64 KiB CBUF allocates 16 banks dynamically between activations and weights. Inputs are tiled by height and weights grouped by output channel. As the window slides, CBUF reuses overlapping data and prefetches the next weights."),
-      result: t("相比 DDR 直读基线，ResNet-50 的 AXI 读拍从 159,800,778 降至 15,285,054，整网周期减少 8.08%。", "Compared with direct DDR reads, ResNet-50 read beats fell from 159,800,778 to 15,285,054. Total cycles dropped by 8.08%."),
-      flow: {
-        before: t(["DDR", "按窗口读取", "A/B Buffer", "脉动阵列"], ["DDR", "Window reads", "A/B buffer", "PE array"]),
-        after: t(["DDR", "CBUF 复用", "A/B Buffer", "脉动阵列"], ["DDR", "CBUF reuse", "A/B buffer", "PE array"]),
-      },
-    },
-    {
-      title: t("残差 ADD Burst 化", "Residual ADD bursts"),
-      bottleneck: t("逐字读写频繁等待响应", "Each word waits for a response"),
-      method: t("突发传输与四路 INT8 并行", "Overlap bursts with four INT8 lanes"),
-      metric: t("ADD 加速", "ADD speedup"),
-      gain: "10.46×",
-      principle: t("A 输入缓冲接收连续突发读取的数据，与另一路输入按四路 INT8 并行相加。C 结果缓冲汇集输出，再发起突发写回，让读写过程重叠。", "The A buffer receives bursts of input data. Four parallel INT8 lanes add the second input. The C buffer collects results for burst writes that overlap with incoming reads."),
-      result: t("ResNet-50 的 16 层 ADD 合计从 70,372,320 周期降至 6,727,488 周期。相对 CBUF 阶段，整网周期减少 14.15%。", "The 16 ADD layers in ResNet-50 took 6,727,488 cycles, down from 70,372,320. Total network cycles fell by 14.15% from the CBUF stage."),
-      flow: {
-        before: t(["逐字读取", "残差相加", "逐字写回", "等待响应"], ["Read word", "Add", "Write word", "Wait for reply"]),
-        after: t(["突发读取", "A 输入缓冲", "四路并行相加", "C 缓冲突发写"], ["Burst read", "A buffer", "4-lane ADD", "C burst write"]),
-      },
-    },
-    {
-      title: t("编译器周期调度", "Compiler scheduling"),
-      bottleneck: t("读流量降低后阵列仍有空闲", "Low traffic still leaves PEs idle"),
-      method: t("用周期成本模型搜索调度方案", "Search schedules with a cycle cost model"),
-      metric: t("整网周期", "Total cycles"),
-      gain: "−6.52%",
-      principle: t("编译器联合搜索 CBUF Bank 分配、卷积分块、循环顺序、数据驻留方式和 DDR 直读路径。traffic 优先减少流量，cycles 优先减少周期，balanced 兼顾两者。", "The compiler searches CBUF bank allocations, convolution tiles, loop orders, reuse strategies and direct DDR reads together. The traffic policy minimizes transfers, cycles prioritizes runtime and balanced trades off both."),
-      result: t("相对 ADD Burst 阶段，ResNet-50 的有效 PE 利用率从 63.91% 提高至 68.36%，AXI 读拍从 13,905,214 增至 29,707,384。", "Compared with the ADD burst stage, effective PE utilization rose from 63.91% to 68.36% on ResNet-50. AXI read beats rose from 13,905,214 to 29,707,384."),
-      flow: {
-        before: t(["卷积层", "CBUF 分块", "缓冲供数", "脉动阵列"], ["Conv layer", "CBUF tiling", "Read buffer", "PE array"]),
-        after: t(["卷积层", "周期估算", "CBUF 或直读", "脉动阵列"], ["Conv layer", "Cycle model", "CBUF or DDR", "PE array"]),
-      },
-    },
-    {
-      title: t("卷积 Padding 并行化", "Parallel padding"),
-      bottleneck: t("边界补零逐字节执行", "Padding inserts one byte at a time"),
-      method: t("复用 64 位数据拼接通路", "Reuse the 64-bit data packer"),
-      metric: t("整网周期", "Total cycles"),
-      gain: "−5.26%",
-      principle: t("卷积窗口越过输入边界时，先确定需要连续补零的长度，再用原有的 64 位拼接通路一次填入最多 8 个零字节。", "When a convolution window crosses the input boundary, the hardware counts the consecutive zeros it needs. The existing 64-bit packer inserts up to eight zero bytes at once."),
-      result: t("相比编译器周期调度阶段，ResNet-50 的 3×3 卷积周期减少 10.41%，有效 PE 利用率升至 72.16%。AXI 读写拍数保持不变。", "Compared with the compiler scheduling stage, 3×3 convolutions in ResNet-50 took 10.41% fewer cycles. Effective PE utilization reached 72.16% with no change in AXI read or write beats."),
-      flow: {
-        before: t(["窗口越界", "逐字节补零", "拼接数据", "A Buffer"], ["Boundary", "Zero one byte", "Pack data", "A buffer"]),
-        after: t(["窗口越界", "计算补零长度", "补零 ≤ 8 B", "A Buffer"], ["Boundary", "Count zeros", "Zero ≤ 8 B", "A buffer"]),
-      },
-    },
-    {
-      title: t("算子融合", "Operator fusion"),
-      bottleneck: t("池化前中间特征图往返 DDR", "Pooling rereads intermediate feature maps"),
-      method: t("行缓冲与 FIFO 串接算子", "Connect operators through a line buffer and FIFO"),
-      metric: t("MNIST 加速", "MNIST speedup"),
-      gain: "2.13×",
-      principle: t("4 KiB 行缓冲保留池化窗口所需的特征，16 项输出 FIFO 暂存池化结果，省去中间特征图写回 DDR 再读出的过程。", "A 4 KiB line buffer holds features for the pooling window. A 16-entry output FIFO queues pooled results, avoiding a DDR write and read of the intermediate feature map."),
-      result: t("MNIST 融合两组卷积与池化后，描述符从 5 条减少至 3 条，每张图少写回 9,408 B 中间特征，整网加速 2.13×。", "Fusing two convolution and pooling pairs on MNIST cut the descriptor count from five to three and eliminated 9,408 B of writes per image. The network ran 2.13× faster."),
-      flow: {
-        before: t(["卷积后处理", "DDR 写回", "DDR 重读", "MaxPool"], ["Postprocess", "Write DDR", "Read DDR", "MaxPool"]),
-        after: t(["卷积后处理", "行缓冲", "MaxPool", "输出 FIFO"], ["Postprocess", "Line buffer", "MaxPool", "Output FIFO"]),
-      },
-      paths: ["Conv → Bias → Requant → ReLU → MaxPool", "FC → HWC Reshape → MaxPool", "ADD → ReLU"],
-    },
-  ];
+function Compare({ caption, headers, rows }: {
+  caption: string;
+  headers: string[];
+  rows: string[][];
+}) {
+  return (
+    <table className={styles.compare}>
+      <caption>{caption}</caption>
+      <thead>
+        <tr>{headers.map(h => <th key={h} scope="col">{h}</th>)}</tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, a, b]) => (
+          <tr key={label}><th scope="row">{label}</th><td>{a}</td><td>{b}</td></tr>
+        ))}
+      </tbody>
+    </table>
+  );
 }
 
-function DataFlow({ flow, locale }: { flow: Optimization["flow"]; locale: Locale }) {
+function Windows({ locale }: Props) {
   const zh = locale === "zh";
   return (
-    <figure className={styles.flow}>
-      <ReadingText as="figcaption">{flow === "timeline" ? (zh ? "两个 Tile 的执行顺序示意" : "Execution order for two tiles") : (zh ? "数据通路对比" : "Data flow")}</ReadingText>
-      {(["before", "after"] as const).map((stage) => (
-        <div className={styles[stage]} key={stage}>
-          <span>{stage === "before" ? (zh ? "优化前" : "Before") : (zh ? "优化后" : "After")}</span>
-          {flow === "timeline" ? (
-            <div className={styles.timeline}>
-              <span>{zh ? "装载" : "Load"} T₀</span>
-              <span>{zh ? "计算" : "Compute"} T₀</span>
-              <span>{zh ? "装载" : "Load"} T₁</span>
-              <span>{zh ? "计算" : "Compute"} T₁</span>
-            </div>
-          ) : (
-            <ol className={styles.steps}>
-              {flow[stage].map((step) => <ReadingText key={step} as="li">{step}</ReadingText>)}
-            </ol>
-          )}
+    <figure className={styles.windows}>
+      <ReadingText as="figcaption">{zh ? "相邻窗口下移一行时的输入来源" : "Input source as the window moves down one row"}</ReadingText>
+      <div className={styles.window}>
+        <strong>{zh ? "行号" : "Row"}</strong>
+        <strong>{zh ? "直读" : "Direct DDR"}</strong><strong>CBUF</strong>
+        {[1, 2, 3].map(n => (
+          <div className={styles.row} key={n}>
+            <span>{n}</span>
+            <span>DDR</span>
+            <span className={n < 3 ? styles.reuse : undefined}>
+              {n < 3 ? (zh ? "复用旧行" : "Reused") : (zh ? "装入新行" : "New from DDR")}
+            </span>
+          </div>
+        ))}
+      </div>
+      <ReadingText>{zh
+        ? "示例中，窗口从第 0–2 行移到第 1–3 行，循环缓冲只需覆盖已移出的第 0 行。"
+        : "Moving from rows 0–2 to 1–3 overwrites only the slot that held row 0."}</ReadingText>
+    </figure>
+  );
+}
+
+function ZeroFill({ locale }: Props) {
+  const zh = locale === "zh";
+  return (
+    <figure className={styles.zeros}>
+      <ReadingText as="figcaption">{zh ? "连续补入 8 个零字节" : "Filling eight consecutive zero bytes"}</ReadingText>
+      {[1, 8].map(bytes => (
+        <div key={bytes}>
+          <div className={styles.label}>
+            <span>{bytes === 1 ? (zh ? "逐字节" : "Byte by byte") : (zh ? "64 位拼接" : "64-bit packer")}</span>
+            <span>{zh ? 8 / bytes + " 次填充" : (bytes === 1 ? "8 inserts" : "1 insert")}</span>
+          </div>
+          <div className={bytes === 1 ? styles.serial : styles.packed} aria-hidden="true">
+            {Array.from({ length: 8 }, (_, i) => <span key={i}>00</span>)}
+          </div>
         </div>
       ))}
     </figure>
   );
 }
 
-function OptimizationRows({ item, index, locale }: { item: Optimization; index: number; locale: Locale }) {
-  const zh = locale === "zh";
-  const [expanded, setExpanded] = useState(false);
-  const number = String(index + 1).padStart(2, "0");
-  const id = `optimization-${number}`;
-  return (
-    <tbody id={id}>
-      <tr className={styles.summary} data-open={expanded}>
-        <th scope="row">
-          <button type="button" aria-expanded={expanded} aria-controls={`${id}-details`} onClick={() => setExpanded(!expanded)}>
-            <span className={styles.number}>{number}</span>
-            <span>{item.title}</span>
-            <svg className={styles.chevron} aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
-              <path d="m4 7 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-        </th>
-        <td className={styles.bottleneck} data-label={zh ? "瓶颈" : "Bottleneck"}><ReadingText>{item.bottleneck}</ReadingText></td>
-        <td className={styles.method} data-label={zh ? "方法" : "Method"}><ReadingText>{item.method}</ReadingText></td>
-        <td className={styles.outcome}>{item.metric && <span>{item.metric} </span>}<strong>{item.gain}</strong></td>
-      </tr>
-      <tr hidden={!expanded} id={`${id}-details`}>
-        <td colSpan={4} className={styles.details}>
-          <div className={styles.comparison}>
-            <div className={styles.explanation}>
-              <ReadingText>{item.principle}</ReadingText>
-              <ReadingText>{item.result}</ReadingText>
-            </div>
-            <DataFlow flow={item.flow} locale={locale} />
-          </div>
-          {item.paths && (
-            <ul aria-label={zh ? "支持的融合路径" : "Supported fusion paths"} className={styles.paths}>
-              {item.paths.map((path) => <ReadingText as="li" key={path}>{path}</ReadingText>)}
-            </ul>
-          )}
-        </td>
-      </tr>
-    </tbody>
-  );
-}
+const addBefore = 70_372_320;
+const addAfter = 6_727_488;
 
-export default function Optimizations({ locale }: { locale: Locale }) {
-  const zh = locale === "zh";
-  const optimizations = getOptimizations(locale);
+export default function Optimizations({ locale }: Props) {
+  const t = (cn: string, en: string) => locale === "zh" ? cn : en;
+  const [buffer, add, schedule, padding] = rounds;
+  const cases = [
+    {
+      title: t("CBUF 复用输入行和权重", "Reusing input rows and weights in CBUF"),
+      text: t(
+        "直接读取时，相邻卷积窗口会重复访问 DDR。64 KiB 共享 SRAM 分为 16 个 Bank，每个 4 KiB。编译器逐层划分输入和权重空间，用循环行缓冲保留重叠区域。空间足够容纳两组权重时，计算当前组的同时预取下一组。",
+        "Adjacent convolution windows repeatedly read the same data from DDR. For each layer the compiler divides a 64 KiB SRAM (16 banks of 4 KiB) between inputs and weights. A circular buffer retains overlapping rows. When two weight groups fit, loading the next group overlaps computation."
+      ),
+      result: t(
+        `AXI 读拍减少 ${reduction(buffer.previous.reads, buffer.stage.reads)}，整网周期减少 ${buffer.drop}。双缓冲已隐藏部分读等待，分块又让卷积引擎的启动次数从 53 次升到 4,495 次。53 个卷积层中，29 个加速，24 个回退。`,
+        `Read beats fell ${reduction(buffer.previous.reads, buffer.stage.reads)}, but cycles fell only ${buffer.drop}. Double buffering already hid part of the read latency, and tiling raised engine launches from 53 to 4,495. Of 53 convolutions, 29 sped up and 24 slowed down.`
+      ),
+      diagram: <Windows locale={locale} />,
+      evidence: ["reference/conv_buf_resnet50_replay.csv", t("72 条命令的读拍与周期", "Counters for all 72 commands")],
+    },
+    {
+      title: t("ADD Burst 合并残差读写", "Batching residual transfers with ADD Burst"),
+      text: t(
+        "原来每处理 4 个 INT8 元素，就要分别读 A、读 B、写 C，再等写响应。两个 16×32 位缓冲共 128 B，分别暂存输入 A 和结果 C。B 到达时做四路加法，C 累积成块后突发写回，写回期间可以预读下一块 A。",
+        "Each group of four INT8 elements used to require two reads, a write and a wait for the response. Two 16×32-bit buffers hold A and C in 128 bytes total. Four lanes add B as it arrives. Writing a block of C can overlap the next read of A."
+      ),
+      result: t(
+        `16 个残差 ADD 合计从 ${count(addBefore)} 降至 ${count(addAfter)} 周期，算子同频加速 ${speedup(addBefore, addAfter, 2)}。节省的 ${count(add.delta)} 个周期与整网减少量一致，整网周期降幅为 ${add.drop}。`,
+        `The 16 residual ADDs fell from ${count(addBefore)} to ${count(addAfter)} cycles, a ${speedup(addBefore, addAfter, 2)} operator speedup at the same clock. The ${count(add.delta)} cycles saved account for the full ${add.drop} network cycle reduction.`
+      ),
+      diagram: <figure>
+        <Compare caption={t("64 个 INT8 元素的数据搬运", "Transferring 64 INT8 elements")}
+          headers={[t("AXI 计数", "AXI counter"), t("逐字", "Word"), "Burst"]}
+          rows={[
+            [t("读请求", "Read requests"), "32", "2"],
+            [t("写请求", "Write requests"), "16", "1"],
+            [t("读首拍等待（周期）", "First-beat wait (cycles)"), "640", "40"],
+          ]} />
+        <ReadingText as="figcaption">{t("各段首地址按 8 B 对齐，均不跨 4 KiB 边界。每个读请求等待首拍 20 周期，表中只统计数据搬运。", "Each segment starts on an 8-byte boundary and stays within one 4 KiB page. Each data read waits 20 cycles for its first beat.")}</ReadingText>
+      </figure>,
+      evidence: ["add_burst.md?plain=1#L3-L97", t("访问时序与逐层对照", "Transfer timing and ADD measurements")],
+    },
+    {
+      title: t("编译器按预计周期选择数据路径", "Choosing a read path by estimated cycles"),
+      text: t(
+        "编译器联合搜索 CBUF 的 Bank 分配、卷积分块、A/B 驻留方式、循环顺序和 DDR 直读路径。它把尾块补齐、引擎重启和搬运等待计入成本，允许流量更大的方案胜出。",
+        "The compiler searches bank partitions, tile shapes, A/B residency, loop order and direct DDR access together. It charges for partial tiles, engine restarts and transfer stalls. A schedule with more traffic can win."
+      ),
+      result: t(
+        `序号 58 的卷积输出只有 7×7。原方案分成 7 个高度块和 64 个权重组，每行 7 个位置按 8 个执行。绕过 CBUF 后，引擎一次启动就能遍历 49 个位置，减少了尾块浪费。整网读拍从 ${count(schedule.previous.reads)} 增至 ${count(schedule.stage.reads)}，周期反而减少 ${schedule.drop}。`,
+        `Command 58 produces a 7×7 map. Its seven height tiles and 64 weight groups rounded each row from seven positions to eight. Bypassing CBUF lets one launch cover all 49 positions, reducing work on partial tiles. Network reads rose from ${count(schedule.previous.reads)} to ${count(schedule.stage.reads)} beats while cycles fell ${schedule.drop}.`
+      ),
+      diagram: <figure>
+        <Compare caption={t("命令 58 · 3×3 卷积，输出 7×7×512", "Command 58 · 3×3 kernel, 7×7×512 output")}
+          headers={[t("单层指标", "Layer metric"), "CBUF", t("直读", "Direct DDR")]}
+          rows={[
+            [t("引擎启动", "Launches"), "448", "1"],
+            [t("AXI 读拍", "Read beats"), "1,109,376", "4,663,042"],
+            [t("执行周期", "Cycles"), "15,947,649", "11,044,362"],
+          ]} />
+        <ReadingText as="figcaption">{t("命令序号从 0 开始。四个输出为 7×7 的卷积层贡献了超过 98% 的新增读拍，合计节省 11,787,779 个周期。", "Commands are indexed from zero. Four layers with 7×7 outputs accounted for over 98% of the extra read beats and saved 11,787,779 cycles in total.")}</ReadingText>
+      </figure>,
+      evidence: ["reference/conv_schedule_resnet50.csv?plain=1#L46", t("卷积调度逐层记录", "Per-convolution schedule trace")],
+    },
+    {
+      title: t("Padding 复用 64 位拼接通路", "Parallel padding with the 64-bit packer"),
+      text: t(
+        "卷积窗口越过图像边界时，原有逻辑逐字节补零。新逻辑先计算连续越界的长度，再复用已有的 64 位数据拼接通路，一次最多补入 8 个零字节。",
+        "The old loader filled out-of-bounds positions one byte at a time. It now counts the contiguous run outside the image and uses the existing 64-bit packer to insert up to eight zero bytes at once."
+      ),
+      result: t(
+        `AXI 读写拍数保持不变，节省的时间来自片上窗口构造。3×3 卷积合计少用 10.41% 的周期，整网周期减少 ${padding.drop}。`,
+        `AXI read and write beats stayed constant. Faster on-chip window assembly cut 3×3 convolution cycles by 10.41% and total network cycles by ${padding.drop}.`
+      ),
+      diagram: <ZeroFill locale={locale} />,
+    },
+  ];
+
   return (
-    <div className={styles.wrap}>
-      <table className={styles.table} aria-label={zh ? "八项优化的瓶颈、方法与收益" : "Bottlenecks, methods and results for eight optimizations"}>
-        <thead>
-          <tr>
-            <th scope="col">{zh ? "优化项目" : "Optimization"}</th>
-            <th scope="col">{zh ? "原始瓶颈" : "Bottleneck"}</th>
-            <th scope="col">{zh ? "设计方法" : "Method"}</th>
-            <th scope="col">{zh ? "性能收益" : "Result"}</th>
-          </tr>
-        </thead>
-        {optimizations.map((item, index) => <OptimizationRows item={item} index={index} locale={locale} key={item.title} />)}
-      </table>
-      <ReadingText className={styles.note}>{zh ? "双缓冲采用历史独立对照，算子融合采用 MNIST 实测结果。ResNet-50 从 CBUF 到 Padding 并行化的各项收益均相对上一阶段计算，百分比不能直接相加。" : "Double buffering was measured in a separate experiment. The fusion results use MNIST. Each ResNet-50 change from CBUF through parallel padding compares with the preceding stage, so the percentages do not add up."}</ReadingText>
+    <div className={styles.cases}>
+      {cases.map(({ title, text, result, diagram, evidence }, index) => {
+        const { anchor, delta } = rounds[index];
+        return (
+          <article key={anchor} id={"optimization-" + anchor} className={styles.case}>
+            <div>
+              <div className={styles.heading}>
+                <span>0{index + 1}</span>
+                <ReadingText as="h3">{title}</ReadingText>
+              </div>
+              <ReadingText>{text}</ReadingText>
+              <ReadingText>{result}</ReadingText>
+              <div className={styles.proof}>
+                <strong>−{count(delta)} {t("周期", "cycles")}</strong>
+                {evidence
+                  ? <a href={experiment + evidence[0]} target="_blank" rel="noreferrer">{evidence[1]} ↗</a>
+                  : <span>{t("本站 RTL 仿真记录", "Portfolio RTL simulation log")}</span>}
+              </div>
+            </div>
+            {diagram}
+          </article>
+        );
+      })}
     </div>
   );
 }

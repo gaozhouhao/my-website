@@ -4,18 +4,18 @@
     "setup": "72 条硬件命令，固定合成 INT8 权重",
     "setupEn": "72 hardware commands, fixed synthetic INT8 weights",
     "stages": [
-      { "name": "DDR 直读基线", "nameEn": "Direct DDR", "cycles": 489351345, "utilization": 50.43, "reads": 159800778, "writes": 4209275 },
+      { "name": "DDR 直读", "nameEn": "Direct DDR", "cycles": 489351345, "utilization": 50.43, "reads": 159800778, "writes": 4209275 },
       { "name": "CBUF", "nameEn": "CBUF", "cycles": 449788208, "utilization": 54.86, "reads": 15285054, "writes": 4209275 },
       { "name": "ADD Burst", "nameEn": "ADD Burst", "cycles": 386143376, "utilization": 63.91, "reads": 13905214, "writes": 4209275 },
-      { "name": "编译器周期调度", "nameEn": "Cycle scheduling", "cycles": 360964211, "utilization": 68.36, "reads": 29707384, "writes": 4209275 },
+      { "name": "周期感知调度", "nameEn": "Cycle-aware scheduling", "cycles": 360964211, "utilization": 68.36, "reads": 29707384, "writes": 4209275 },
       { "name": "Padding 并行化", "nameEn": "Parallel padding", "cycles": 341982853, "utilization": 72.16, "reads": 29707384, "writes": 4209275 }
     ],
     "balanced": { "cycles": 349214899, "utilization": 70.66, "readReductionPercent": 53.19 }
   },
   {
     "name": "ResNet-8",
-    "setup": "14 层",
-    "setupEn": "14 layers",
+    "setup": "14 条硬件命令",
+    "setupEn": "14 hardware commands",
     "stages": [
       { "name": "优化前", "nameEn": "Baseline", "cycles": 1984412, "utilization": 36.45, "reads": null, "writes": null },
       { "name": "优化后", "nameEn": "Optimized", "cycles": 1170833, "utilization": 61.79, "reads": null, "writes": null }

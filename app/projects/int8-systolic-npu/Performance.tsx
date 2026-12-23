@@ -1,233 +1,97 @@
-"use client";
-
-import { useState } from "react";
-import { Bar, BarChart, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { Locale } from "@/lib/i18n";
 import ReadingText from "@/components/ReadingText";
-import models from "./performance.json";
+import type { Locale } from "@/lib/i18n";
+import CycleChart from "./CycleChart";
+import {
+  baseline, count, experiment, last, mnist, percent, reduction, resnet8, resnet50,
+  rounds, saved, speedup, stages,
+} from "./measurements";
 import styles from "./Performance.module.css";
 
-type Model = (typeof models)[number];
-type Stage = Model["stages"][number];
+type Props = { locale: Locale };
 
-type Translate = (zh: string, en: string) => string;
-
-const metrics = [
-  { key: "cycles", zh: "总周期", en: "Cycles" },
-  { key: "utilization", zh: "PE 利用率", en: "PE utilization" },
-  { key: "reads", zh: "DDR 读取量", en: "DDR read beats" },
-  { key: "speedup", zh: "相对基线加速比", en: "Speedup" },
-] as const;
-type Metric = (typeof metrics)[number]["key"];
-const count = new Intl.NumberFormat("zh-CN").format;
-const percent = (value: number) => `${value.toFixed(2)}%`;
-const ratio = (value: number) => `${value.toFixed(2)}×`;
-
-function availableMetrics(model: Model) {
-  return metrics.filter(({ key }) => key === "speedup" || model.stages.every(stage => stage[key] != null));
-}
-
-function formatMetric(key: Metric, value: number, t: Translate) {
-  switch (key) {
-    case "speedup": return ratio(value);
-    case "utilization": return percent(value);
-    case "reads": return `${count(value)}${t("\u00a0拍", "")}`;
-    case "cycles": return count(value);
-  }
-}
-
-function StageChart({ stages, metric, t }: { stages: Stage[]; metric: Metric; t: Translate }) {
-  const points = stages.map((stage, index) => ({
-    name: t(stage.name, stage.nameEn),
-    value: metric === "speedup" ? stages[0].cycles / stage.cycles : stage[metric]!,
-    fill: index === 0 ? "#b5ada4" : index === stages.length - 1 ? "#705c8c" : "#a095ad",
-  }));
-  const height = Math.max(124, points.length * 48);
-  return (
-    <ResponsiveContainer width="100%" height={height}>
-      <BarChart layout="vertical" data={points} margin={{ left: 0, right: metric === "reads" ? 108 : 90, top: 0, bottom: 0 }}>
-        <XAxis type="number" domain={[0, metric === "utilization" ? 100 : "dataMax"]} hide />
-        <YAxis
-          type="category" dataKey="name" axisLine={false} tickLine={false} interval={0}
-          tick={({x, y, payload}) => (
-            <text x={x} y={y} textAnchor="end" dominantBaseline="central" fontSize="13" fill="#504d4a">{payload.value}</text>
-          )} width={120} tickMargin={5}
-        />
-        <Tooltip
-          isAnimationActive={false} cursor={{ fill: "#ede8e0" }}
-          content={({ active, activeIndex }) => {
-            const index = Number(activeIndex);
-            if (!active || !points[index]) return null;
-            const { name, value } = points[index];
-            const previous = points[index - 1];
-            return (
-              <div className={styles.tooltip}>
-                {name} · {formatMetric(metric, value, t)}
-                {previous && (
-                  <div>
-                    {t("较上一阶段", "vs. previous stage")} {value > previous.value ? "+" : ""}
-                    {metric === "utilization"
-                      ? `${(value - previous.value).toFixed(2)} ${t("个百分点", "pp")}`
-                      : percent((value / previous.value - 1) * 100)}
-                  </div>
-                )}
-              </div>
-            );
-          }}
-        />
-        <Bar dataKey="value" barSize={16} isAnimationActive={false}
-          shape={({ x, y, width, height, index }) => (
-            <rect x={x} y={y} width={width} height={height} fill={points[index].fill} />
-          )}>
-          <LabelList dataKey="value" position="right" offset={8} fill="#373333" fontSize={13}
-            formatter={value => formatMetric(metric, Number(value), t)} />
-        </Bar>
-      </BarChart>
-    </ResponsiveContainer>
-  );
-}
-
-function ModelAnalysis({ model, final, t }: { model: Model; final: Stage; t: Translate }) {
-  const { balanced } = model;
-  if (balanced) {
-    return (
-      <>
-        <ReadingText as="h3">{t("性能与带宽的权衡", "Latency and bandwidth")}</ReadingText>
-        <table aria-label={t("ResNet-50 最终调度策略对比", "Final ResNet-50 scheduling policies")}>
-          <thead>
-            <tr><th scope="col">{t("策略", "Policy")}</th><th scope="col">{t("总周期", "Total cycles")}</th><th scope="col">{t("PE 利用率", "PE utilization")}</th></tr>
-          </thead>
-          <tbody>
-            {([["cycles", final], ["balanced", balanced]] as const).map(([name, stage]) => (
-              <tr key={name}><th scope="row">{name}</th><td>{count(stage.cycles)}</td><td>{percent(stage.utilization!)}</td></tr>
-            ))}
-          </tbody>
-        </table>
-        <ReadingText>
-          {t(
-            `相比 cycles，balanced 减少了 ${percent(balanced.readReductionPercent)} 的 AXI 读拍，整网周期增加 ${percent((balanced.cycles / final.cycles - 1) * 100)}。`,
-            `Compared with cycles, balanced reduces AXI read beats by ${percent(balanced.readReductionPercent)} at the cost of ${percent((balanced.cycles / final.cycles - 1) * 100)} more cycles.`,
-          )}
-        </ReadingText>
-      </>
-    );
-  }
-  if (model.name === "ResNet-8") {
-    return (
-      <>
-        <ReadingText as="h3">{t("小型残差网络的阵列利用率", "Array utilization on ResNet-8")}</ReadingText>
-        <ReadingText>
-          {t(
-            `14 层网络的有效 PE 利用率从 ${percent(model.stages[0].utilization!)} 提高到 ${percent(final.utilization!)}，整网少用 ${count(model.stages[0].cycles - final.cycles)} 个周期。`,
-            `Effective PE utilization rose from ${percent(model.stages[0].utilization!)} to ${percent(final.utilization!)}, saving ${count(model.stages[0].cycles - final.cycles)} cycles across 14 layers.`,
-          )}
-        </ReadingText>
-      </>
-    );
-  }
+export default function Performance({ locale }: Props) {
+  const zh = locale === "zh";
+  const t = (cn: string, en: string) => zh ? cn : en;
+  const columns = zh
+    ? ["优化阶段", "整网周期", "周期降幅", "同频加速", "有效 PE 利用率", "AXI 读拍"]
+    : ["Stage", "Cycles", "Cycle reduction", "Speedup", "Effective PE use", "AXI read beats"];
+  const { balanced } = resnet50;
+  const add = rounds[1];
   return (
     <>
-      <ReadingText as="h3">{t("卷积与池化融合", "Fusing convolution and pooling")}</ReadingText>
-      <ReadingText>
-        {t(
-          "两组卷积结果直接送入池化单元，描述符从 5 条减至 3 条，每张图像减少 9,408 B 中间特征写回。",
-          "Streaming both convolution outputs directly into pooling cut the descriptor count from five to three and eliminated 9,408 bytes of intermediate writes per image.",
-        )}
-      </ReadingText>
+      <ReadingText>{t(
+        `整网从 ${count(baseline.cycles)} 降至 ${count(last.cycles)} 个周期。四轮优化共节省 ${count(saved)} 个周期。其中，残差 ADD 保持四路并行，改用突发读写就贡献了总节省量的 ${add.share}。`,
+        `The network went from ${count(baseline.cycles)} to ${count(last.cycles)} cycles. Switching residual ADD to burst transfers accounted for ${add.share} of the ${count(saved)} cycles saved, with the same four adder lanes.`
+      )}</ReadingText>
+      <CycleChart locale={locale} />
+      <table className={styles.results} aria-label={t("ResNet-50 五阶段 RTL 仿真", "Five ResNet-50 RTL simulations")}>
+        <thead><tr>{columns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
+        <tbody>{stages.map((s, i) => {
+          const round = rounds[i - 1];
+          const name = zh ? s.name : s.nameEn;
+          const cells = [
+            count(s.cycles), round ? round.drop : t("基线", "Baseline"),
+            round ? speedup(round.previous.cycles, s.cycles) : "1.000×", percent(s.utilization), count(s.reads),
+          ];
+          return (
+            <tr key={s.nameEn}>
+              <th scope="row">{round ? <a href={"#optimization-" + round.anchor}>{name}</a> : name}</th>
+              {cells.map((cell, j) => (
+                <td key={columns[j + 1]}>
+                  <span className={styles.mobile} aria-hidden="true">{columns[j + 1]}</span>
+                  {cell}
+                  {j >= 3 && <i aria-hidden="true" style={{ width: (j === 3 ? s.utilization : s.reads / baseline.reads * 100) + "%" }} />}
+                </td>
+              ))}
+            </tr>
+          );
+        })}</tbody>
+      </table>
+      <ReadingText className={styles.note}>{t(
+        `周期降幅和同频加速比均与上一阶段比较。五组 AXI 写拍均为 ${count(baseline.writes)}。前三轮改动来自同一次代码提交，分别有独立实验记录。并行补零采用本站的 RTL 回放记录。`,
+        `Cycle reductions and same-clock speedups compare adjacent stages. All five runs used ${count(baseline.writes)} AXI write beats. The first three changes share a commit but have separate measurements. Parallel padding uses the portfolio’s RTL replay record.`
+      )}</ReadingText>
+      <div className={styles.links}>
+        <a href={experiment + "conv_buf.md?plain=1#L138-L165"} target="_blank" rel="noreferrer">{t("DDR 与 CBUF 对照", "DDR vs. CBUF")} ↗</a>
+        <a href={experiment + "add_burst.md"} target="_blank" rel="noreferrer">ADD Burst ↗</a>
+        <a href={experiment + "conv_schedule.md?plain=1#L47-L70"} target="_blank" rel="noreferrer">{t("调度实验", "Scheduling")} ↗</a>
+      </div>
+      {balanced && (
+        <details className={styles.balance}>
+          <summary>{t("共享 DDR 时的带宽取舍", "Trading latency for bandwidth on a shared DDR interface")}</summary>
+          <ReadingText>{t(
+            `并行补零后，优先降低延迟的 cycles 策略用时 ${count(last.cycles)} 周期。balanced 策略用时 ${count(balanced.cycles)} 周期，有效 PE 利用率为 ${percent(balanced.utilization)}。它多用 ${percent((balanced.cycles / last.cycles - 1) * 100)} 的周期，换来 ${percent(balanced.readReductionPercent)} 的 AXI 读拍降幅。`,
+            `With parallel padding, the cycles policy takes ${count(last.cycles)} cycles. The balanced policy takes ${count(balanced.cycles)} at ${percent(balanced.utilization)} effective PE utilization. It trades ${percent((balanced.cycles / last.cycles - 1) * 100)} more cycles for ${percent(balanced.readReductionPercent)} fewer AXI read beats.`
+          )}</ReadingText>
+        </details>
+      )}
     </>
   );
 }
 
-function StageTable({ model, stages, t }: { model: Model; stages: Stage[]; t: Translate }) {
-  const first = stages[0];
-  return (
-    <div className={styles.data} tabIndex={0} role="region" aria-label={`${model.name} ${t("各阶段性能数据", "performance by stage")}`}>
-      <table>
-        <thead>
-          <tr>
-            <th scope="col">{t("优化阶段", "Stage")}</th>
-            <th scope="col">{t("总周期", "Total cycles")}</th>
-            {first.utilization != null && <th scope="col">{t("有效 PE 利用率", "Effective PE utilization")}</th>}
-            {first.reads != null && <th scope="col">{t("AXI 读拍", "AXI read beats")}</th>}
-            {first.writes != null && <th scope="col">{t("AXI 写拍", "AXI write beats")}</th>}
-            <th scope="col">{t("相对基线加速比", "Speedup vs. baseline")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {stages.map(stage => (
-            <tr key={stage.name}>
-              <th scope="row">{t(stage.name, stage.nameEn)}</th>
-              <td>{count(stage.cycles)}</td>
-              {stage.utilization != null && <td>{percent(stage.utilization)}</td>}
-              {stage.reads != null && <td>{count(stage.reads)}</td>}
-              {stage.writes != null && <td>{count(stage.writes)}</td>}
-              <td>{ratio(first.cycles / stage.cycles)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-export default function Performance({ locale }: { locale: Locale }) {
-  const t: Translate = (zh, en) => locale === "zh" ? zh : en;
-  const [selected, setSelected] = useState(0);
-  const [metric, setMetric] = useState<Metric>("cycles");
-  const model = models[selected];
-  const final = model.stages[model.stages.length - 1];
-
-  function selectModel(index: number) {
-    setSelected(index);
-    if (!availableMetrics(models[index]).some(option => option.key === metric)) setMetric("cycles");
-  }
-
-  return (
-    <div className={styles.performance}>
-      <div className={styles.tabs} role="tablist" aria-label={t("验证模型", "Model")}>
-        {models.map(({ name }, index) => (
-          <button
-            key={name} id={`model-${index}`} type="button" role="tab" aria-controls="npu-model-panel"
-            aria-selected={selected === index} tabIndex={selected === index ? 0 : -1}
-            onClick={() => selectModel(index)}
-            onKeyDown={event => {
-              const next = {
-                ArrowRight: (index + 1) % models.length,
-                ArrowLeft: (index + models.length - 1) % models.length,
-                Home: 0,
-                End: models.length - 1,
-              }[event.key];
-              if (next == null) return;
-              event.preventDefault();
-              selectModel(next);
-              document.getElementById(`model-${next}`)?.focus();
-            }}
-          >{name}</button>
-        ))}
-      </div>
-      <div id="npu-model-panel" role="tabpanel" aria-labelledby={`model-${selected}`}>
-        <div className={styles.summary} aria-live="polite">
-          <span>{t(model.setup, model.setupEn)}</span>
-          <span>{count(model.stages[0].cycles)} → {count(final.cycles)} {t("周期", "cycles")}</span>
-          <span>{t("整网加速", "Network speedup")} <strong>{ratio(model.stages[0].cycles / final.cycles)}</strong></span>
-        </div>
-        <div className={styles.comparison}>
-          <div className={styles.plot}>
-            <div className={styles.metrics} role="group" aria-label={t("显示指标", "Chart metric")}>
-              {availableMetrics(model).map(({ key, zh, en }) => (
-                <button type="button" key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
-                  {t(zh, en)}
-                </button>
-              ))}
-            </div>
-            <StageChart t={t} key={model.name} stages={model.stages} metric={metric} />
-          </div>
-          <aside className={styles.analysis}>
-            <ModelAnalysis t={t} model={model} final={final} />
-          </aside>
-        </div>
-        <StageTable t={t} model={model} stages={model.stages} />
-      </div>
-    </div>
-  );
+export function OtherModels({ locale }: Props) {
+  const zh = locale === "zh";
+  const [r8First, r8Last] = resnet8.stages;
+  return <>
+    <ReadingText>{zh ? "两组独立的 RTL 回放各自使用同一模型的优化前版本作为基线。" :
+      "Each RTL replay uses the earlier implementation of the same network as its baseline."}</ReadingText>
+    <table className={styles.models} aria-label={zh ? "其他模型的整网周期与同频加速比" : "Network cycles and same-clock speedup"}>
+      <thead><tr>{(zh ? ["模型", "优化前周期", "优化后周期", "周期降幅", "同频加速"] :
+        ["Model", "Before (cycles)", "After (cycles)", "Reduction", "Speedup"]).map(x => <th key={x} scope="col">{x}</th>)}</tr></thead>
+      <tbody>{[resnet8, mnist].map(model => {
+        const [a, b] = model.stages;
+        return <tr key={model.name}>
+          <th scope="row">{model.name}</th>
+          <td>{count(a.cycles)}</td><td>{count(b.cycles)}</td>
+          <td>{reduction(a.cycles, b.cycles)}</td><td>{speedup(a.cycles, b.cycles, model === mnist ? 2 : 3)}</td>
+        </tr>;
+      })}</tbody>
+    </table>
+    <ReadingText>{zh
+      ? `ResNet-8 的 14 条硬件命令中，有效 PE 利用率从 ${percent(r8First.utilization!)} 提高到 ${percent(r8Last.utilization!)}。这里比较起始版与最终版的整网周期。`
+      : `Across 14 ResNet-8 commands, effective PE utilization rose from ${percent(r8First.utilization!)} to ${percent(r8Last.utilization!)} between the initial and final implementations.`}</ReadingText>
+    <ReadingText>{zh
+      ? "MNIST 的两组卷积与池化融合后，卷积结果直接送入池化行缓冲。硬件命令从 5 条减至 3 条，每张图像少写回 9,408 B 中间特征。"
+      : "Fusing two convolution and pooling pairs on MNIST sends convolution results straight to the pooling line buffer. This reduces the command count from five to three and avoids 9,408 bytes of intermediate writes per image."}</ReadingText>
+  </>;
 }
