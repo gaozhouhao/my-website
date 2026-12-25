@@ -17,6 +17,7 @@ export const metadata = pageMetadata(
 const repo = "https://github.com/gaozhouhao/RISCV32";
 const rtl = repo + "/tree/0b68e92a8313afcc61afc29a2cefdeffcb2055e8/npc";
 const fetchCommit = "ba671e65db6efb4cbd95dbb864a4736a8cd290a5";
+const gselectCommit = "be7ec5100c7786a5e2d7eb5233121fe7225aae90";
 const newTab = { target: "_blank", rel: "noreferrer" };
 
 const copy = {
@@ -36,8 +37,8 @@ const copy = {
     cache: "64 B 指令缓存",
     cacheText: "指令缓存采用直接映射，共 4 行，每行 16 B。以串口程序中的 andi 为例，地址 0xa0005514 映射到缓存行 1，行内偏移为 4 字节。未命中时，AXI 一次突发读回整行。",
     cacheCaption: "同一缓存行内的四条指令，按地址偏移排列",
-    branch: "32 项分支目标表",
-    branchText: "取指时用 PC 查表。标签匹配且计数器最高位为 1 时，取指端采用表中的目标地址，否则顺序取指。执行级根据实际跳转方向更新 2-bit 饱和计数器。",
+    branch: "Gselect 分支预测",
+    branchText: "我保留了 32 项分支目标表（BTB），将 PC[2] 与 4 位全局分支历史拼成索引，读取 32 项方向表（PHT）中的 2-bit 饱和计数器。只有 BTB 命中且计数器预测跳转时，取指端才采用目标地址。",
     branchCaption: "实际跳转时计数加一，未跳转时减一，两端饱和",
     states: ["强不跳", "弱不跳", "弱跳转", "强跳转"],
     system: "从 Flash 启动到运行应用",
@@ -50,7 +51,8 @@ const copy = {
     verification: "差分验证与性能分析",
     diff: "我用 Verilator 运行 RTL，以 NEMU 中的 C 语言指令集模型为参照。每条参与比对的指令提交时，检查 PC 和 16 个通用寄存器。发现差异后，从第一条出错的指令回查函数调用记录和 FST 波形。",
     analysis: "我用缓存和分支预测模拟器重放程序轨迹，比较缓存容量、行大小、相联度与预测策略。在 RTL 仿真中，我通过 DPI-C 记录提交、各级停顿和访存等待，检查这些选择对执行周期的影响。",
-    fetchResult: "IFU 在接收当前指令时锁存下一次取指地址，最多保留一笔在途请求。指令缓存连续命中、没有反压或重定向时，取指间隔从 4 拍缩短到 2 拍。新版通过了全部 10 项测试，比前递版少用约 2.01 亿个周期。",
+    gselectResult: "与上一版（a8b2f5a）相比，Gselect 版少用了 25,454,082 个周期，CPU 顶层综合面积减少了 1.01%。综合频率从 470.971 MHz 提高到 471.975 MHz。",
+    fetchResult: "IFU 在接收当前指令时锁存下一次取指地址，最多保留一笔在途请求。指令缓存连续命中、没有反压或重定向时，取指间隔从 4 拍缩短到 2 拍。两拍取指版通过了全部 10 项测试，比前递版少用约 2.01 亿个周期。",
     tradeoff: "前递版比 BTB 分支预测版少用约 3,064 万个周期。该版本的综合时序报告显示，最长路径从 CSR 读端口出发，经过写回选择、前递选择和分支比较，到达预测计数器，延迟为 2.103 ns。",
     result: "早期多周期版本已运行 RT-Thread",
     stats: ["执行周期", "提交指令", "平均 IPC"],
@@ -75,8 +77,8 @@ const copy = {
     cache: "64 B instruction cache",
     cacheText: "The direct-mapped cache has four 16-byte lines. In the UART routine, the andi at 0xa0005514 occupies the second word of line 1. A miss triggers a single AXI burst to refill the entire line.",
     cacheCaption: "Four instructions in one cache line, by byte offset",
-    branch: "32-entry branch target buffer",
-    branchText: "Fetch uses the stored target on a tag hit when the counter’s high bit is set. Otherwise it selects the next sequential PC. Execute updates the 2-bit saturating counter with the actual outcome.",
+    branch: "Gselect branch prediction",
+    branchText: "I kept the 32-entry branch target buffer (BTB) and concatenated PC[2] with 4 bits of global branch history to select a 2-bit counter in a 32-entry pattern history table (PHT). Fetch uses the target only on a BTB hit when the counter predicts taken.",
     branchCaption: "Taken increments the counter and not taken decrements it, with saturation at both ends.",
     states: ["Strong NT", "Weak NT", "Weak T", "Strong T"],
     system: "Booting from Flash",
@@ -89,7 +91,8 @@ const copy = {
     verification: "Differential testing and performance",
     diff: "I ran the RTL in Verilator against the C instruction set model in NEMU. At each checked retirement, I compared the PC and all 16 general-purpose registers. The first mismatch gave me a starting point for inspecting function traces and FST waveforms.",
     analysis: "I replayed traces in cache and branch simulators to compare capacities, line sizes, associativity and prediction policies. In RTL simulation, I used DPI-C counters to measure retirements, stalls per stage and memory wait cycles.",
-    fetchResult: "The IFU latches the next address as it accepts the current instruction, keeping at most one fetch outstanding. With consecutive I-cache hits and no backpressure or redirects, the fetch interval fell from four cycles to two. All 10 tests passed in 201 million fewer cycles than with forwarding alone.",
+    gselectResult: "The Gselect version used 25,454,082 fewer cycles than its predecessor (a8b2f5a) and reduced CPU cell area by 1.01%. The clock frequency reported by synthesis rose from 470.971 MHz to 471.975 MHz.",
+    fetchResult: "The IFU latches the next address as it accepts the current instruction, keeping at most one fetch outstanding. With consecutive I-cache hits and no backpressure or redirects, the fetch interval fell from four cycles to two. The two-cycle fetch version passed all 10 tests in 201 million fewer cycles than with forwarding alone.",
     tradeoff: "The forwarding version used 30.6 million fewer cycles than the BTB version. The longest synthesis path in the forwarding version took 2.103 ns, from a CSR read through writeback selection, the forwarding mux and the branch comparator to the predictor counter.",
     result: "RT-Thread on the earlier multicycle core",
     stats: ["Cycles", "Instructions retired", "Average IPC"],
@@ -166,7 +169,7 @@ export function RiscvCpuPage({ locale }: { locale: Locale }) {
           </figure>
           <figure>
             <ReadingText as="h3">{t.branch}</ReadingText>
-            <ReadingText>{t.branchText}</ReadingText>
+            <ReadingText keepTogether={["32 项", "PC[2]", "4 位", "4 bits"]}>{t.branchText}</ReadingText>
             <div className={styles.cells}>
               {t.states.map((state, i) =>
                 <span key={state} className={i > 1 ? styles.selected : undefined}>
@@ -196,8 +199,10 @@ export function RiscvCpuPage({ locale }: { locale: Locale }) {
         <div className={styles.sources}>
           {["cachesim", "branchsim"].map(name => <a key={name} href={rtl + "/tools/" + name} {...newTab}>{name} ↗</a>)}
           <a href={repo + "/commit/" + fetchCommit} {...newTab}>IFU · {fetchCommit.slice(0, 7)} ↗</a>
+          <a href={repo + "/blob/" + gselectCommit + "/npc/vsrc/branch_predictor.sv"} {...newTab}>Gselect · {gselectCommit.slice(0, 7)} ↗</a>
         </div>
         <Benchmarks locale={locale} />
+        <ReadingText keepTogether={["Gselect 版", "25,454,082", "减少了 1.01%", "综合频率", "提高到"]}>{t.gselectResult}</ReadingText>
         <ReadingText>{t.fetchResult}</ReadingText>
         <ReadingText>{t.tradeoff}</ReadingText>
         <ReadingText as="h3">{t.result}</ReadingText>

@@ -27,6 +27,16 @@ const stages = [
     en: "Two-cycle pipelined fetch with one outstanding request",
     cycles: 5_851_328_653, ipc: 0.033521, area: 47_758.20,
   },
+  {
+    id: "a8b2f5a", zh: "IFU 与 LSU 流水化，无数据缓存",
+    en: "Pipelined IFU and LSU without a data cache",
+    cycles: 5_837_668_918, ipc: 0.033599, area: 48_270.60,
+  },
+  {
+    id: "be7ec51", zh: "Gselect 分支预测，4 位全局历史",
+    en: "Gselect branch prediction with 4 bits of global history",
+    cycles: 5_812_214_836, ipc: 0.033746, area: 47_780.88,
+  },
 ];
 
 function change(value: number, previous: number) {
@@ -37,12 +47,12 @@ function change(value: number, previous: number) {
 const copy = {
   zh: {
     title: "MicroBench train · 各阶段性能",
-    summary: "从多周期 CPU 到两拍流水取指版，执行周期减少 11.96%，IPC 提升 13.59%。表中百分比均与上一阶段比较。",
+    summary: "从多周期 CPU 到 Gselect 版，执行周期减少 12.55%，IPC 提升 14.35%。表中百分比均与上一阶段比较。",
     columns: ["阶段改动", "执行周期", "IPC", "CPU 顶层综合面积"],
   },
   en: {
     title: "MicroBench train · Results by stage",
-    summary: "The two-cycle fetch version used 11.96% fewer cycles and achieved 13.59% higher IPC than the multicycle core. Percentages in the table compare each stage with the previous one.",
+    summary: "The Gselect version used 12.55% fewer cycles and achieved 14.35% higher IPC than the multicycle core. Percentages in the table compare each stage with the previous one.",
     columns: ["Design change", "Cycles", "IPC", "CPU cell area"],
   },
 };
@@ -52,7 +62,7 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
   return (
     <>
       <ReadingText as="h3" id="microbench" keepTogether={["MicroBench train"]}>{t.title}</ReadingText>
-      <ReadingText keepTogether={["两拍流水取指版", "11.96%", "13.59%"]}>{t.summary}</ReadingText>
+      <ReadingText keepTogether={["Gselect 版", "减少 12.55%", "提升 14.35%", "上一阶段"]}>{t.summary}</ReadingText>
       <table className={styles.benchmarks} aria-labelledby="microbench">
         <thead><tr>{t.columns.map(col => <th key={col} scope="col">{col}</th>)}</tr></thead>
         <tbody>
@@ -61,7 +71,7 @@ export default function Benchmarks({ locale }: { locale: Locale }) {
             return (
               <tr key={stage.id}>
                 <th scope="row">
-                  <ReadingText as="span" keepTogether={["64 B", "32 项 BTB", "两拍流水取指", "单 Outstanding"]}>
+                  <ReadingText as="span" keepTogether={["64 B", "32 项 BTB", "两拍流水取指", "单 Outstanding", "4 位全局历史", "4 bits"]}>
                     {stage[locale]}
                   </ReadingText>
                   <code>{stage.id}</code>
