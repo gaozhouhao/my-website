@@ -39,9 +39,9 @@ const copy = {
     cacheText: "指令缓存采用直接映射，共 4 行，每行 16 B。以串口程序中的 andi 为例，地址 0xa0005514 映射到缓存行 1，行内偏移为 4 字节。未命中时，AXI 一次突发读回整行。",
     cacheCaption: "同一缓存行内的四条指令，按地址偏移排列",
     branch: "Gselect 分支预测",
-    branchText: "我保留了 32 项分支目标表（BTB），将 PC[2] 与 4 位全局分支历史拼成索引，读取 32 项方向表（PHT）中的 2-bit 饱和计数器。只有 BTB 命中且计数器预测跳转时，取指端才采用目标地址。",
-    branchCaption: "执行级按取指时保存的索引更新计数器，跳转加一，不跳转减一。",
-    states: ["强不跳", "弱不跳", "弱跳转", "强跳转"],
+    branchText: "PC[2] 与 4 位全局历史（GHR）拼成索引，选出方向表（PHT）中的 2-bit 饱和计数器。图中 10110₂ = 22。",
+    branchExample: "PC[2] 为 1，全局历史为 0110。拼接后查 PHT[22]，计数器值为 10，预测跳转。",
+    branchCaption: "预测跳转且分支目标表（BTB）命中时取目标地址，否则取 PC + 4。",
     system: "从 Flash 启动到运行应用",
     bus: "我把处理器接入 ysyxSoC，让指令缓存回填和 LSU 数据访问共享 AXI 接口。仲裁器在发出请求时记录来源，响应返回后再交给对应模块。取指端还会保留请求发出时的 PC，避免把延迟返回的指令配给新地址。",
     boot: [
@@ -79,9 +79,9 @@ const copy = {
     cacheText: "The direct-mapped cache has four 16-byte lines. In the UART routine, the andi at 0xa0005514 occupies the second word of line 1. A miss triggers a single AXI burst to refill the entire line.",
     cacheCaption: "Four instructions in one cache line, by byte offset",
     branch: "Gselect branch prediction",
-    branchText: "I kept the 32-entry branch target buffer (BTB) and concatenated PC[2] with 4 bits of global branch history to select a 2-bit counter in a 32-entry pattern history table (PHT). Fetch uses the target only on a BTB hit when the counter predicts taken.",
-    branchCaption: "The EXU updates the counter selected at fetch (+1 if taken, −1 otherwise).",
-    states: ["Strong NT", "Weak NT", "Weak T", "Strong T"],
+    branchText: "PC[2] and 4 bits of global history (GHR) form the index into the pattern history table (PHT). Here, 10110₂ selects the 2-bit saturating counter at entry 22.",
+    branchExample: "PC[2] is 1 and the global history is 0110. Together they select PHT[22], whose counter reads 10 and predicts taken.",
+    branchCaption: "Fetch uses the target on a taken prediction and a BTB hit. Otherwise it uses PC + 4.",
     system: "Booting from Flash",
     bus: "I integrated the core into ysyxSoC. Instruction refills and LSU requests share an AXI interface. The arbiter records the requester to route each response. Fetch also saves the original PC so a late instruction cannot be paired with a newer address.",
     boot: [
@@ -170,15 +170,18 @@ export function RiscvCpuPage({ locale }: { locale: Locale }) {
           </figure>
           <figure>
             <ReadingText as="h3" id="gselect">{t.branch}</ReadingText>
-            <ReadingText keepTogether={["32 项", "PC[2]", "4 位", "4 bits"]}>{t.branchText}</ReadingText>
-            <div className={styles.cells}>
-              {t.states.map((state, i) =>
-                <span key={state} className={i > 1 ? styles.selected : undefined}>
-                  <code>{["00", "01", "10", "11"][i]}</code><strong>{state}</strong>
-                </span>
-              )}
+            <ReadingText keepTogether={["PC[2]", "4 位", "4 bits", "图中 10110₂ = 22", "entry 22"]}>{t.branchText}</ReadingText>
+            <div className={styles.gselect} role="img" aria-label={t.branchExample}>
+              <div className={styles.indexBits}>
+                <code>PC[2]</code><code>GHR[3:0]</code>
+                <strong>1</strong><strong>0</strong><strong>1</strong><strong>1</strong><strong>0</strong>
+              </div>
+              <span className={styles.arrow} />
+              <div><code>PHT[22]</code><strong>10</strong></div>
+              <span className={styles.arrow} />
+              <div><span>{zh ? "预测方向" : "Prediction"}</span><strong>{zh ? "跳转" : "Taken"}</strong></div>
             </div>
-            <ReadingText as="figcaption">{t.branchCaption}</ReadingText>
+            <ReadingText as="figcaption" keepTogether={["PC + 4"]}>{t.branchCaption}</ReadingText>
           </figure>
         </div>
       </section>
