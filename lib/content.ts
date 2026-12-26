@@ -55,8 +55,8 @@ export const projectSummaries: readonly ProjectSummary[] = [
     direction: "Digital IC · RTL · SoC · Verification",
     directionZh: "数字 IC · RTL 设计 · SoC 集成",
     summary:
-      "I developed single-cycle and multicycle versions before building a five-stage pipeline with forwarding and 2-bit branch prediction. I used trace-driven models to tune the instruction cache and verified the RTL against NEMU.",
-    summaryZh: "我从单周期 RTL 起步，依次实现三周期、五周期版本，再改为五级流水线，加入数据前递和 2-bit 分支预测。通过执行轨迹优化指令缓存，并对照 NEMU 做差分验证。",
+      "I developed single-cycle and multicycle versions before building a five-stage pipeline with forwarding and Gselect branch prediction. I used trace-driven models to tune the instruction cache and verified the RTL against NEMU.",
+    summaryZh: "我从单周期 RTL 起步，依次实现三周期、五周期版本，再改为五级流水线，加入数据前递和 Gselect 分支预测。通过执行轨迹优化指令缓存，并对照 NEMU 做差分验证。",
     image: "/projects/riscv32-layout.png",
     imageCaption: cpuLayoutCaption,
     width: 765,

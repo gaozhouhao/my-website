@@ -9,15 +9,16 @@ import styles from "./page.module.css";
 
 export const metadata = pageMetadata(
   "五级流水线 RISC-V 处理器与 SoC",
-  "从单周期 RV32E 处理器到五级流水线，结合真实指令展示数据前递、加载等待和分支纠错，以及指令缓存、SoC 启动与差分验证。",
+  "从单周期 RV32E 处理器到五级流水线，结合真实指令展示数据前递、加载等待、Gselect 分支预测与纠错，以及指令缓存、SoC 启动与差分验证。",
   "/projects/riscv-cpu",
   "zh",
 );
 
 const repo = "https://github.com/gaozhouhao/RISCV32";
-const rtl = repo + "/tree/0b68e92a8313afcc61afc29a2cefdeffcb2055e8/npc";
+const cpuCommit = "be7ec5100c7786a5e2d7eb5233121fe7225aae90";
+const rtl = repo + "/tree/" + cpuCommit + "/npc";
 const fetchCommit = "ba671e65db6efb4cbd95dbb864a4736a8cd290a5";
-const gselectCommit = "be7ec5100c7786a5e2d7eb5233121fe7225aae90";
+const predictor = repo + "/blob/" + cpuCommit + "/npc/vsrc/branch_predictor.sv";
 const newTab = { target: "_blank", rel: "noreferrer" };
 
 const copy = {
@@ -27,7 +28,7 @@ const copy = {
     project: "处理器源码",
     diagram: "五级流水线与 SoC 访存通路",
     expand: "查看完整架构图",
-    diagramAlt: "RV32E 五级流水线，包含分支预测、重定向、EXU 与 WBU 前递、指令缓存和 AXI 仲裁器",
+    diagramAlt: "RV32E 五级流水线，包含 Gselect 分支预测、重定向、EXU 与 WBU 前递、指令缓存和 AXI 仲裁器",
     stages: ["取指", "译码", "执行", "访存", "写回"],
     pipeline: "各级通过 valid/ready 握手传递指令。为避免取指和写回相互等待，我把每一级能否接收新指令的判断拆开，分别检查本级缓冲状态和下一级的接收能力。",
     control: "分支预测出错时，执行级把正确地址送到译码级。若写回级同时提交异常或 MRET，译码级优先采用写回级给出的地址。执行 FENCE.I 时，处理器会使指令缓存失效，再恢复取指。",
@@ -39,7 +40,7 @@ const copy = {
     cacheCaption: "同一缓存行内的四条指令，按地址偏移排列",
     branch: "Gselect 分支预测",
     branchText: "我保留了 32 项分支目标表（BTB），将 PC[2] 与 4 位全局分支历史拼成索引，读取 32 项方向表（PHT）中的 2-bit 饱和计数器。只有 BTB 命中且计数器预测跳转时，取指端才采用目标地址。",
-    branchCaption: "实际跳转时计数加一，未跳转时减一，两端饱和",
+    branchCaption: "执行级按取指时保存的索引更新计数器，跳转加一，不跳转减一。",
     states: ["强不跳", "弱不跳", "弱跳转", "强跳转"],
     system: "从 Flash 启动到运行应用",
     bus: "我把处理器接入 ysyxSoC，让指令缓存回填和 LSU 数据访问共享 AXI 接口。仲裁器在发出请求时记录来源，响应返回后再交给对应模块。取指端还会保留请求发出时的 PC，避免把延迟返回的指令配给新地址。",
@@ -67,7 +68,7 @@ const copy = {
     project: "CPU source",
     diagram: "Pipeline and SoC memory paths",
     expand: "View full schematic",
-    diagramAlt: "RV32E pipeline with prediction, redirects, EXU and WBU forwarding, instruction cache and AXI arbitration",
+    diagramAlt: "RV32E pipeline with Gselect branch prediction, redirects, EXU and WBU forwarding, instruction cache and AXI arbitration",
     stages: ["Fetch", "Decode", "Execute", "Memory", "Writeback"],
     pipeline: "Each stage uses a valid/ready handshake. To break a circular dependency between fetch and writeback, I made each stage check its own buffer and whether the next stage can accept data.",
     control: "Decode routes branch corrections from execute to fetch. A simultaneous trap or MRET from writeback takes priority. FENCE.I invalidates the instruction cache before fetch resumes.",
@@ -79,7 +80,7 @@ const copy = {
     cacheCaption: "Four instructions in one cache line, by byte offset",
     branch: "Gselect branch prediction",
     branchText: "I kept the 32-entry branch target buffer (BTB) and concatenated PC[2] with 4 bits of global branch history to select a 2-bit counter in a 32-entry pattern history table (PHT). Fetch uses the target only on a BTB hit when the counter predicts taken.",
-    branchCaption: "Taken increments the counter and not taken decrements it, with saturation at both ends.",
+    branchCaption: "The EXU updates the counter selected at fetch (+1 if taken, −1 otherwise).",
     states: ["Strong NT", "Weak NT", "Weak T", "Strong T"],
     system: "Booting from Flash",
     bus: "I integrated the core into ysyxSoC. Instruction refills and LSU requests share an AXI interface. The arbiter records the requester to route each response. Fetch also saves the original PC so a late instruction cannot be paired with a newer address.",
@@ -113,7 +114,7 @@ export function RiscvCpuPage({ locale }: { locale: Locale }) {
       <ReadingText as="h1" className="page-title">{t.title}</ReadingText>
       <ReadingText className="lead">{t.intro}</ReadingText>
       <div className="button-row">
-        <a className="button button-primary" href={repo} {...newTab}>{t.project} ↗</a>
+        <a className="button button-primary" href={rtl} {...newTab}>{t.project} ↗</a>
         <a className="button" href="https://github.com/gaozhouhao/ysyxSoC" {...newTab}>ysyxSoC ↗</a>
       </div>
 
@@ -168,7 +169,7 @@ export function RiscvCpuPage({ locale }: { locale: Locale }) {
             <ReadingText as="figcaption">{t.cacheCaption}</ReadingText>
           </figure>
           <figure>
-            <ReadingText as="h3">{t.branch}</ReadingText>
+            <ReadingText as="h3" id="gselect">{t.branch}</ReadingText>
             <ReadingText keepTogether={["32 项", "PC[2]", "4 位", "4 bits"]}>{t.branchText}</ReadingText>
             <div className={styles.cells}>
               {t.states.map((state, i) =>
@@ -199,7 +200,7 @@ export function RiscvCpuPage({ locale }: { locale: Locale }) {
         <div className={styles.sources}>
           {["cachesim", "branchsim"].map(name => <a key={name} href={rtl + "/tools/" + name} {...newTab}>{name} ↗</a>)}
           <a href={repo + "/commit/" + fetchCommit} {...newTab}>IFU · {fetchCommit.slice(0, 7)} ↗</a>
-          <a href={repo + "/blob/" + gselectCommit + "/npc/vsrc/branch_predictor.sv"} {...newTab}>Gselect · {gselectCommit.slice(0, 7)} ↗</a>
+          <a href={predictor} {...newTab}>Gselect · {cpuCommit.slice(0, 7)} ↗</a>
         </div>
         <Benchmarks locale={locale} />
         <ReadingText keepTogether={["Gselect 版", "25,454,082", "减少了 1.01%", "综合频率", "提高到"]}>{t.gselectResult}</ReadingText>

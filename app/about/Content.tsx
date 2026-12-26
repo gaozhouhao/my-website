@@ -7,12 +7,12 @@ import { pageMetadata } from "../../lib/site";
 
 const areas = {
   zh: [
-    ["数字 IC / SoC", "RTL 设计与系统调试", "使用 Verilog 和 SystemVerilog 实现 RV32E 五级流水线处理器与 2-bit 分支预测，完成 AXI/APB 总线集成、NEMU 差分测试和波形调试。", "/projects/riscv-cpu"],
+    ["数字 IC / SoC", "RTL 设计与系统调试", "使用 Verilog 和 SystemVerilog 实现 RV32E 五级流水线处理器与 Gselect 分支预测，完成 AXI/APB 总线集成、NEMU 差分测试和波形调试。", "/projects/riscv-cpu"],
     ["模拟 IC 设计", "电路设计与全定制版图", "使用 Virtuoso 完成 Class-AB 音频放大器原理图与全定制版图设计，用 Calibre 完成物理验证与寄生参数提取，并进行后仿真。", "/projects/class-ab-amplifier"],
     ["嵌入式 / 硬件", "电路板设计与整车联调", "负责电路板设计、焊接与硬件调试，参与蓝牙串口通信、PID 参数整定和整车联调。", "/projects/smart-car"],
   ],
   en: [
-    ["Digital IC / SoC", "RTL design and system debugging", "Implemented a five-stage RV32E CPU with 2-bit branch prediction in Verilog and SystemVerilog. Completed AXI/APB integration, differential testing against NEMU, and waveform debugging.", "/projects/riscv-cpu"],
+    ["Digital IC / SoC", "RTL design and system debugging", "Implemented a five-stage RV32E CPU with Gselect branch prediction in Verilog and SystemVerilog. Completed AXI/APB integration, differential testing against NEMU, and waveform debugging.", "/projects/riscv-cpu"],
     ["Analog IC Design", "Circuit design and full-custom layout", "Designed the Class-AB amplifier schematic and full-custom layout in Virtuoso. Completed physical verification and parasitic extraction in Calibre, followed by post-layout simulation.", "/projects/class-ab-amplifier"],
     ["Hardware / Embedded", "PCB design and vehicle integration", "Handled PCB design, assembly, and hardware debugging. Contributed to Bluetooth-UART communication, PID tuning, and vehicle integration.", "/projects/smart-car"],
   ],
